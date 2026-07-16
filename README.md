@@ -17,7 +17,7 @@ Clone `Stephenpaul-03/maaya-website` into `website` and `Stephenpaul-03/maaya-co
 cd website
 npm run dev          # visitor site
 npm run edit:text    # edit all shop/site wording
-npm run edit:content # homepage curation, journals, lists and offers
+npm run edit:content # homepage, journals and reading lists
 npm test
 npm run build
 npm run build:pages  # GitHub Pages static export

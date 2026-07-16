@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fieldsFrom, matchFields, displayText, normalized, changesFrom, type Snapshot, type Field } from './model'
 import { CreateEditorial, type EditorialKind } from './CreateEditorial'
-import { CouponEditor } from './CouponEditor'
 import { HomepageEditor } from './HomepageEditor'
 import { ContentDashboard } from './ContentDashboard'
 
@@ -25,7 +24,6 @@ export default function Editor() {
   const [confirmPublish, setConfirmPublish] = useState(false)
   const [published, setPublished] = useState(false)
   const [creating, setCreating] = useState<EditorialKind>()
-  const [couponsOpen, setCouponsOpen] = useState(false)
   const [homepageOpen, setHomepageOpen] = useState(false)
   const [previewRoute, setPreviewRoute] = useState('/')
   const contentMode = snapshot?.mode === 'content'
@@ -47,7 +45,7 @@ export default function Editor() {
     setSnapshot(data)
     return data
   }, [])
-  useEffect(() => { void load().then(data => setMessage(data.mode === 'content' ? 'Content curation mode. Use Homepage, Coupons, New journal or New reading list. Inline text editing is disabled.' : 'Double-click text to edit. Switch to Browse to navigate.')).catch(error => setMessage(error.message)) }, [load])
+  useEffect(() => { void load().then(data => setMessage(data.mode === 'content' ? 'Content curation mode. Use Homepage, New journal or New reading list.' : 'Double-click text to edit. Switch to Browse to navigate.')).catch(error => setMessage(error.message)) }, [load])
   useEffect(() => {
     if (!changes.length) return
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = '' }
@@ -209,23 +207,18 @@ export default function Editor() {
   return <div className={`live-editor ${contentMode ? 'content-editor' : ''}`}>
     <header className="editor-header"><strong>Margin · {contentMode ? 'Content studio' : 'Site text editor'}</strong>{snapshot && !contentMode && <label>Site preview<select aria-label="Site preview" value={previewRoute === '/stationery' ? '/stationery' : '/'} onChange={event => { bindings.current.clear(); setPreviewRoute(event.target.value) }}><option value="/">Bookstore</option><option value="/stationery">Maaya Stationery</option></select></label>}{snapshot && !contentMode && <div role="group" aria-label="Preview size"><button aria-pressed={!mobile} onClick={() => setMobile(false)}>Desktop</button><button aria-pressed={mobile} onClick={() => setMobile(true)}>Mobile · 390px</button></div>}<div className="editor-header-actions" role="group" aria-label="Publishing">{snapshot?.publishing?.enabled && <button className="editor-save" disabled={saving || changes.length > 0} onClick={() => setConfirmPublish(true)}>Publish &amp; exit</button>}</div></header>
     {!snapshot && <div className="editor-loading">Loading your workspace…</div>}
-    {contentMode ? <ContentDashboard disabled={saving} onHomepage={() => setHomepageOpen(true)} onCoupons={() => setCouponsOpen(true)} onJournal={() => setCreating('journal')} onReadingList={() => setCreating('reading-lists')} /> : snapshot && <div className={`editor-preview ${mobile ? 'editor-mobile' : ''}`}><iframe ref={iframe} title="Bookstore live preview" src={previewRoute} onLoad={() => { bindings.current.clear(); setFrameVersion(value => value + 1) }} /></div>}
+    {contentMode ? <ContentDashboard disabled={saving} onHomepage={() => setHomepageOpen(true)} onJournal={() => setCreating('journal')} onReadingList={() => setCreating('reading-lists')} /> : snapshot && <div className={`editor-preview ${mobile ? 'editor-mobile' : ''}`}><iframe ref={iframe} title="Bookstore live preview" src={previewRoute} onLoad={() => { bindings.current.clear(); setFrameVersion(value => value + 1) }} /></div>}
     {creating && snapshot && <CreateEditorial kind={creating} snapshot={snapshot} onClose={() => setCreating(undefined)} onCreated={async (route, backup) => {
       await load(); setCreating(undefined); setSelected(''); setCandidates([]); setShowFields(false)
       bindings.current.clear(); setPreviewRoute(route)
       setMessage(`Created locally: ${route}. Publish & exit when ready.\nBackup: ${backup}`)
-    }} />}
-    {couponsOpen && snapshot && <CouponEditor snapshot={snapshot} onClose={() => setCouponsOpen(false)} onSaved={async backup => {
-      await load(); setCouponsOpen(false); setSelected(''); setCandidates([]); setShowFields(false)
-      bindings.current.clear(); iframe.current?.contentWindow?.location.reload()
-      setMessage(`Coupons saved locally. Publish & exit when ready.\nBackup: ${backup}`)
     }} />}
     {homepageOpen && snapshot && <HomepageEditor snapshot={snapshot} onClose={() => setHomepageOpen(false)} onSaved={async backup => {
       await load(); setHomepageOpen(false); setSelected(''); setCandidates([]); setShowFields(false)
       bindings.current.clear()
       if (previewRoute === '/') iframe.current?.contentWindow?.location.assign('/')
       else setPreviewRoute('/')
-      setMessage(`Homepage selections saved locally. Publish & exit when ready.\nBackup: ${backup}`)
+      setMessage(`Homepage saved locally. Publish & exit when ready.\nBackup: ${backup}`)
     }} />}
     <aside className="editor-tools" aria-label="Content editor">
       {confirmPublish && <div className="editor-confirm">Publish all saved JSON and referenced covers to {snapshot?.publishing?.repository}? They will be public if that repository is public. Review contact details first.<button disabled={saving} onClick={() => void publish()}>Confirm publish &amp; exit</button><button onClick={() => setConfirmPublish(false)}>Keep editing</button></div>}

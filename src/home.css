@@ -74,9 +74,9 @@ body { min-height: 100vh; min-height: 100dvh; background-color: var(--paper); }
   --shadow-hover: 0 5px 10px #2637290d, 0 20px 36px -10px #26372930;
 }
 :root[data-theme=dark] {
-  --surface-raised: #243229;
-  --surface-edge: #b9ceb22b;
-  --surface-highlight: #e7f2de0d;
+  --surface-raised: #272729;
+  --surface-edge: #ffffff26;
+  --surface-highlight: #ffffff0d;
   --shadow-card: 0 2px 5px #00000024, 0 14px 28px -8px #00000066;
   --shadow-panel: 0 3px 8px #00000026, 0 24px 48px -16px #00000080;
   --shadow-hover: 0 5px 12px #00000033, 0 22px 38px -10px #00000080;

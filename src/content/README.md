@@ -2,20 +2,20 @@
 
 # Editing Margin’s content
 
-All published copy and book content lives in the JSON files in this folder. React handles layout and behavior; you do not need to edit components to change titles, descriptions, labels, navigation, books, articles, reading lists, cover text, or the availability message.
+The JSON files hold most published copy, the main catalogue, and shop details. React handles layout and behavior. The homepage’s supplemental publisher picks live in the website source.
 
 Start `npm run edit:text` for general site copy, or `npm run edit:content` for the curation workspaces below. Text mode cannot modify catalog, journal, reading-list or offer JSON, nor homepage selection references or journal teaser copy. These restrictions are also enforced by the local save API. Both modes use this same content folder; stop the editor before switching commands.
 
-For `offers.json`, the local editor's **Coupons** workspace supports adding, editing, pausing, ordering and removing offers, with desktop/mobile previews. **Save coupons** writes locally with a backup; **Publish & exit** updates the content repository. New offers start paused so unfinished promotions are not shown accidentally.
+In the editor’s **Homepage** workspace, choose a scene to edit its headline and description. The hero and Bestsellers share the category order in [home-categories.ts](../home-categories.ts). Fiction opens the homepage and each hero button jumps to its matching shelf. The desktop and mobile draft previews show the scene you select in the editor.
 
-The editor's **Homepage** workspace manages `home.hero.featuredBookIds` (3 ordered books), `home.collection.featuredBookIds` (6 ordered books), `home.readingLists.featuredSlugs` (3 ordered lists), and `home.journal.featuredArticleSlug` (one journal). Each selection must exist and be unique within its section. Choosing a different journal copies its title and intro into the homepage feature's text. Mobile shows the first four collection books. Older content without collection/list selections falls back to the first six books and first three lists until saved through the workspace.
+The workspace selects the books prioritised on the shelves under `home.collection.featuredBookIds` and the featured journal under `home.journal.featuredArticleSlug`. The publisher-listed College guides, Exam books, and supplemental Travel and Nature picks are in [home-shelf-picks.ts](../home-shelf-picks.ts). Their cover files live under `public/home-covers/`. Choosing a different journal copies its title and intro into the homepage feature.
 
 ## File map
 
 | File | What it controls |
 | --- | --- |
 | `site.json` | Brand name, logo accessibility label, monogram, browser metadata, navigation, footer, shared closing section |
-| `home.json` | Homepage headings and descriptions, featured book IDs, featured journal article, shelf captions |
+| `home.json` | Hero scene copy, prioritised catalogue books, featured journal |
 | `pages.json` | Main page headings, introductory copy, and the not-found page |
 | `catalog.json` | Genres, languages, and every edition’s title, author, year, description, note, genre/language references, cover style, and cover footer |
 | `reading-lists.json` | Reading-list titles, slugs, introductions, colors, and ordered book IDs |
@@ -23,16 +23,16 @@ The editor's **Homepage** workspace manages `home.hero.featuredBookIds` (3 order
 | `about.json` | Story paragraphs, values, and FAQ items |
 | `shop.json` | Shared homepage/About contact details, social links, address, map, opening hours, courier information, and additional About story chapters |
 | `ui.json` | Buttons, search prompts, accessibility labels, wishlist labels, empty states, sorting labels, notifications, and shared book/article labels |
-| `offers.json` | Homepage deals, placement, layout, schedules, codes, terms, and action links |
-| `inquiry.json` | WhatsApp business number, email recipient/subject, shared message template, and availability panel copy |
+| `offers.json` | Legacy offer records retained for compatibility |
+| `inquiry.json` | Availability message template, email subject, and availability panel copy |
 
 Each JSON file points to its schema in `schemas/`. Editors with JSON Schema support can highlight mistakes as you type. Schemas describe structure; edit the content files, not the schemas, for normal content changes.
 
 ## Shop details on the homepage and About page
 
-Edit `shop.json` to update both pages together. The homepage shows a short introduction, practical visiting/contact details, social links, a map, and a courier summary. The About page includes those same details plus `chapters`, expanded courier details, and the existing story, values, and FAQ from `about.json`.
+Edit `shop.json` to update demo or live details on the homepage, About page, and footer. The homepage uses a static address card and an Open in Maps button. Set `visit.coordinates` to a comma-separated latitude and longitude, or set `visit.directionsUrl` to use a specific Maps link. The About page also accepts a configured `visit.mapEmbedUrl`. The phone, WhatsApp number, email, social links, address, and hours all come from this file. Book enquiries use the number in `contact.whatsapp`, with the country code and digits only.
 
-The initial business fields are populated with labelled demo data so the complete layout is visible: a fictional address, example opening hours, a reserved fictional phone number, an example.com inbox/social destinations, and a city-level Chennai map. These are not real shop details. Replace them before launch and clear `demoNotice` to remove the preview label. Story copy is also template copy. Clearing a business field hides its link and restores the relevant “coming soon” message.
+The demo contains an example address and business hours, a +91 dummy phone and WhatsApp number, example.com contact links, and coordinates for central Chennai. Replace the values and clear `demoNotice` once the live details are ready. The newsletter signup is a front-end preview and does not collect email addresses.
 
 - `contact.phone`: public number in international format, e.g. `+91 12345 67890`. Creates a phone link.
 - `contact.email`: public inbox. Creates an email link.
@@ -40,37 +40,35 @@ The initial business fields are populated with labelled demo data so the complet
 - `contact.socials`: add entries like `{ "label": "Instagram", "url": "https://www.instagram.com/YOUR_HANDLE/" }`. Empty arrays show `socialPending`.
 - `visit.address`: one string per address line.
 - `visit.hours`: one string per opening-hours line.
+- `visit.coordinates`: comma-separated latitude and longitude for Open in Maps.
 - `visit.directionsUrl`: full HTTPS Google Maps share link or other directions URL.
-- `visit.mapEmbedUrl`: in Google Maps, choose Share → Embed a map and copy only the `src` URL, starting `https://www.google.com/maps/embed?`. The demo uses a city query URL with `output=embed`, also supported. Do not paste the iframe HTML or a regular Maps share link. The map loads lazily in an iframe when configured.
+- `visit.mapEmbedUrl`: optional Google Maps embed URL for About. In Google Maps, choose Share → Embed a map and copy the `src` URL, starting `https://www.google.com/maps/embed?`.
 - `courier`: edit `badge`, `title`, `summary`, and `details` to match your actual service and coverage. The detailed paragraph appears only on About.
 - `chapters`: add or edit `{ "label", "title", "text" }` entries for the shop’s origins, team, and present-day story. These appear only on About; `text` supports `{brand}`.
 
-All labels, descriptions, map accessibility text, and placeholder messages for these sections are editable in the same file. Empty phone/email/WhatsApp fields hide their links. Public shop contact fields are separate from the testing recipients in `inquiry.json`; update both files before launch. Run `npm run validate:content` after editing, then rebuild and redeploy.
+Empty phone, email, or WhatsApp fields hide the corresponding contact links. Run `npm run validate:content` after editing, then rebuild and redeploy.
 
 ## Change the WhatsApp recipient
 
-Set `businessNumber` in `inquiry.json` to the bookshop’s WhatsApp number in international format: country code followed by the number, using digits only (no `+`, spaces, dashes, or parentheses). The current number is the owner-provided personal number for testing. Replace it with the business number before launch if needed.
+Set `contact.whatsapp` in `shop.json` to the bookshop’s WhatsApp number with the country code and digits only. The current value is a placeholder.
 
-With books saved, **Ask on WhatsApp** opens `https://wa.me/<businessNumber>?text=<encoded message>` with the complete wishlist prefilled. The reader reviews the message and taps Send in WhatsApp or WhatsApp Web. No message is sent automatically and no backend, API key, or WhatsApp Business API is required. WhatsApp may ask the visitor to open the app or sign in to WhatsApp Web.
+**Enquire** opens WhatsApp with the selected bestseller’s title and author prefilled. The reader reviews the draft and sends it from WhatsApp.
 
 An empty number disables the request action. Malformed numbers fail content validation. A syntactically valid number must also belong to an active WhatsApp account; the website cannot verify that registration.
 
-The request always includes **all saved books still present in the catalog**. Duplicates are removed. The bookshelf is a purchase wishlist, with book details and a remove action. An empty bookshelf cannot generate a request.
-
 ## Email alongside WhatsApp
 
-The bookshelf offers both **Ask on WhatsApp** and **Ask by email**. Email uses a standard `mailto:` link to open the visitor’s configured email app with the same complete wishlist. It does not use the Gmail-specific web compose URL. The visitor reviews the draft and sends it in their email app; an email app or browser mail handler must be configured on their device.
+Catalogue titles and categories can offer email alongside WhatsApp. The email link opens a draft in the visitor’s configured email app.
 
-In `inquiry.json`, configure:
+Set the recipient in `shop.json` under `contact.email`. The subject lives in `inquiry.json`.
 
 ```json
 "email": {
-  "recipient": "availability@example.com",
   "subject": "Book availability request — {brand}"
 }
 ```
 
-The email address is a placeholder; replace it with the real bookshop inbox. An empty recipient disables only the email button. An empty `businessNumber` disables only WhatsApp. Both actions are disabled for an empty wishlist. The subject supports `{brand}` and `{count}`. The shared body and its book list are used by both channels. Button labels and explanatory copy remain under `ui` in the same JSON file.
+The subject supports `{brand}` and `{count}`. The message template and button copy remain in `inquiry.json`.
 
 ## Shared message templates
 
@@ -83,59 +81,9 @@ The email address is a placeholder; replace it with the real bookshop inbox. An 
 
 The availability panel’s `ui.description` supports `{count}`. Existing templates in `ui.json` use their named placeholders, such as `{title}`, `{author}`, `{brand}`, and `{count}`. Preserve those names when editing the surrounding words. The about-page story paragraphs and FAQ answers support `{brand}`.
 
-## Homepage deals and offers
+## Legacy offers
 
-Edit `offers.json` to control the entire offers section. The two supplied promotions are visibly labelled **SAMPLE OFFER** and have demo terms. Replace their content with your actual promotions before publishing, or set `enabled` to `false` to hide them.
-
-### Position and layout
-
-```json
-"enabled": true,
-"position": "after-collection",
-"layout": "grid",
-"columns": 2,
-"emphasizeFirst": true,
-"maxVisible": 3
-```
-
-| `position` | Location |
-| --- | --- |
-| `before-hero` | Below navigation, before the main hero |
-| `after-hero` | After the hero, before the collection |
-| `after-collection` | Between the collection and reading lists |
-| `after-reading-lists` | Between reading lists and the journal feature |
-| `after-journal` | Below the journal feature, before the shared closing section |
-
-The section appears only once and only on the homepage. Choose `grid` with 1–3 `columns`, or `stack` for full-width cards. Small screens use one column. `maxVisible` accepts 1–12; active offers appear in the order of the `items` array. An empty array or no currently active offers hides the entire section without leaving a heading or gap.
-
-The default homepage order is hero → book collection → offers → reading lists → journal → shop/contact/location/courier → footer. Practical shop information closes the page immediately before the footer. The old closing pitch and manifesto are no longer rendered (their legacy JSON fields remain for compatibility). Set `emphasizeFirst` to `true` to give the first currently active offer a stronger color and larger highlight. Set it to `false` for equal offer cards. Offer placement is still controlled by `position`.
-
-Edit the section’s `eyebrow`, `title`, and `description` at the top level. All copy/coupon/terms labels live in `labels`.
-
-### Individual offers
-
-Each item has:
-
-- `id`: unique lowercase hyphenated identifier.
-- `enabled`: show/hide this offer independently.
-- `badge`, `title`, `highlight`, `description`: promotional copy. Empty badge/highlight strings hide those elements.
-- `theme`: `sage`, `butter`, or `clay`, with light/dark palette support.
-- `code`: coupon text with a copy button. Set to `""` to omit it. If clipboard access fails, the code remains selectable.
-- `terms`: expandable details; set to `""` to omit.
-- `cta`: `label`, `href`, and `newTab`. Use a valid site route such as `#/collection`, `#/bookshelf`, `#/book/1`, or `#/reading-lists/a-quieter-weekend`; external destinations must be full HTTPS URLs. `newTab: true` opens a separate tab.
-- `bookIds`: up to three existing catalog IDs for the decorative book covers. Use `[]` for a text-only offer.
-- `startsAt` and `endsAt`: `null` for no boundary, or ISO timestamps with an explicit timezone.
-
-Example scheduling fields:
-
-```json
-"startsAt": "2026-10-01T00:00:00+05:30",
-"endsAt": "2026-11-01T00:00:00+05:30"
-```
-
-The start is inclusive and the end is exclusive. Active windows are evaluated against the visitor’s device clock; an already-open homepage refreshes them every 30 seconds and when the window regains focus. This is display scheduling, not a server-side promotion enforcement system. Publishing JSON changes still requires a rebuild and redeploy.
-
-The showcase does not calculate prices or apply discounts automatically. Coupons can be copied and mentioned to the bookshop when enquiring. Offer links navigate to their configured destinations. Validation checks the structure, supported positions/layouts/themes, dates, duplicate IDs, catalog references, and destination links.
+The public homepage does not render offers or coupon codes. The content bundle retains `offers.json` for compatibility with older bundles and editor clients.
 
 ## Add or edit a book
 
@@ -220,7 +168,7 @@ Content is imported at build time. The dev server updates when JSON changes. For
 
 `/stationery` has its own header, footer, navigation, colours and motion within the same application. All shop copy, category cards, shopping-list sections, navigation labels, metadata and bookstore entry-card copy live in `stationery.json`. The file is validated and included in content export, pull and publishing.
 
-Run `npm run edit` or `npm run edit:text`, choose **Maaya Stationery** in **Site preview**, then double-click text or use Fields (search `stationery`). Save uses the existing validation, revision checks and backups. Content curation mode continues to manage books, journals, reading lists and offers; stationery prose belongs in the text editor. Arrays have fixed slots for the designed sections; edit their existing entries. `\n` in selected headings creates a line break.
+Run `npm run edit` or `npm run edit:text`, choose **Maaya Stationery** in **Site preview**, then double-click text or use Fields (search `stationery`). Save uses the existing validation, revision checks and backups. Use Content Studio for the homepage, journals and reading lists. Arrays have fixed slots for the designed sections. Edit their existing entries. `\n` in selected headings creates a line break.
 
 The shop-details card uses `shop.address`, `shop.hours`, `shop.phone`, `shop.email`, `shop.whatsapp`, `shop.directionsUrl` and `shop.mapEmbedUrl`. These start empty and display editable pending messages, independently of the bookstore demo details. Address and hours support newline-separated text. Add these values through Fields in the text editor; mapEmbedUrl accepts only a Google Maps embed URL, not iframe HTML. The page respects reduced-motion preferences.
 

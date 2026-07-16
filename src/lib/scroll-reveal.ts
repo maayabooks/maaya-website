@@ -1,4 +1,4 @@
-const targets = ':scope > *, .book-card, .list-card, .journal-card, .offer-card, .wishlist-row, .values-grid > div, .shop-chapters > article, .shop-detail-block, .shop-map, .shop-courier, .stationery-reveal, .supply-category, .stationery-use-cases > article'
+const targets = ':scope > :not(.home-section, .scene-hero, .shop-contents), .book-card, .list-card, .journal-card, .offer-card, .wishlist-row, .values-grid > div, .shop-chapters > article, .shop-detail-block, .shop-map, .shop-courier, .stationery-reveal, .supply-category, .stationery-use-cases > article'
 
 /** Reveal once per mounted page, including cards added by filtering or offers. */
 export function observeScrollReveals(root: HTMLElement, options: { targets?: string; keepVisible?: boolean } = {}) {

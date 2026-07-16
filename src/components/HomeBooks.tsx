@@ -1,0 +1,94 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { books, findBook, type Book } from '../books'
+import { categories } from '../categories'
+import { homeCategories, type HomeCategoryId } from '../home-categories'
+import { homeShelfPicks, type PublisherBook } from '../home-shelf-picks'
+import { format, ui } from '../content'
+import { buildShelfInquiryUrls } from '../lib/availability'
+import { Cover } from '../Cover'
+import { PublisherCover } from './PublisherCover'
+import { SiteLink as Link } from './SiteLink'
+
+const relatedPicks: Partial<Record<HomeCategoryId, number>> = { fiction: 62, travel: 20, nature: 10 }
+
+export function HomeBooks({ activeId, onCategoryChange, onPreview, featuredBookIds = [], title = 'Bestsellers', description, catalogueLabel }: {
+  activeId: HomeCategoryId
+  onCategoryChange: (id: HomeCategoryId) => void
+  onPreview: (book: Book | PublisherBook) => void
+  featuredBookIds?: number[]
+  title?: string
+  description: string
+  catalogueLabel: string
+}) {
+  const category = homeCategories.find(item => item.id === activeId)!
+  const catalogueCategory = categories.find(item => item.id === activeId)
+  const matching = books.filter(book => book.genreId === activeId)
+  const featured = featuredBookIds.flatMap(id => matching.find(book => book.id === id) ?? [])
+  const relatedId = relatedPicks[activeId]
+  const related = relatedId && !matching.some(book => book.id === relatedId) ? findBook(relatedId) : undefined
+  const picks = [...featured, ...(catalogueCategory?.books ?? []), ...matching, ...homeShelfPicks[activeId], ...(related ? [related] : [])]
+  const shelf = [...new Map(picks.map(book => [book.id, book])).values()].slice(0, 6)
+  const track = useRef<HTMLUListElement>(null)
+  const [available, setAvailable] = useState({ previous: false, next: false })
+
+  useEffect(() => {
+    const element = track.current
+    if (!element) return
+    const updateControls = () => {
+      const previous = element.scrollLeft > 2
+      const next = element.scrollLeft + element.clientWidth < element.scrollWidth - 2
+      setAvailable(current => current.previous === previous && current.next === next ? current : { previous, next })
+    }
+    updateControls()
+    element.addEventListener('scroll', updateControls, { passive: true })
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updateControls)
+    resize?.observe(element)
+    return () => { element.removeEventListener('scroll', updateControls); resize?.disconnect() }
+  }, [activeId, shelf.length])
+
+  const moveShelf = (direction: -1 | 1) => {
+    const element = track.current
+    const book = element?.firstElementChild
+    if (!element || !book) return
+    element.scrollBy({ left: direction * book.getBoundingClientRect().width, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+  }
+
+  return <section id="best-sellers" className="home-best-sellers home-section" aria-labelledby="best-sellers-title">
+    <div className="home-section-heading">
+      <div><h2 id="best-sellers-title" tabIndex={-1}>{title === 'Best sellers' ? 'Bestsellers' : title}</h2><p>{description}</p></div>
+      <Link className="home-inline-link" href="/collection">{catalogueLabel}</Link>
+    </div>
+    <div className="best-seller-layout">
+      <div className="best-seller-categories" role="group" aria-label="Bestseller categories">
+        {homeCategories.map(item => <button type="button" key={item.id} aria-pressed={item.id === category.id} onClick={() => onCategoryChange(item.id)}>{item.label}</button>)}
+      </div>
+      <div className="best-seller-shelf">
+        <div className="best-seller-shelf-heading">
+          <h3 id="best-seller-category" aria-live="polite">{category.label}</h3>
+          <div className="shelf-carousel-controls" role="group" aria-label="Bookshelf controls">
+            <button type="button" aria-label="Previous books" aria-controls="best-seller-track" disabled={!available.previous} onClick={() => moveShelf(-1)}><ChevronLeft size={19} aria-hidden="true" /></button>
+            <button type="button" aria-label="Next books" aria-controls="best-seller-track" disabled={!available.next} onClick={() => moveShelf(1)}><ChevronRight size={19} aria-hidden="true" /></button>
+          </div>
+        </div>
+        {shelf.length ? <ul key={category.id} id="best-seller-track" className="best-seller-track" ref={track} tabIndex={0} aria-labelledby="best-seller-category" style={{ '--shelf-count': shelf.length } as CSSProperties} onKeyDown={event => {
+          if (event.target !== event.currentTarget || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return
+          event.preventDefault()
+          moveShelf(event.key === 'ArrowLeft' ? -1 : 1)
+        }}>{shelf.map(book => {
+          const { whatsapp } = buildShelfInquiryUrls(book)
+          const label = <div className="best-seller-book-label"><strong lang={'primaryLanguage' in book ? book.primaryLanguage.id : 'en'} dir={'primaryLanguage' in book ? book.primaryLanguage.direction : 'ltr'} title={book.title}>{book.title}</strong><span title={book.author}>{book.author}</span></div>
+          return <li key={book.id}>
+            <button type="button" className="best-seller-book" aria-label={format(ui.accessibility.previewBook, { title: book.title })} aria-haspopup="dialog" onClick={() => onPreview(book)}>
+              <div className="best-seller-book-stage">{'coverFile' in book
+                ? <PublisherCover book={book} className="best-seller-publisher-cover" />
+                : <Cover book={book} />}</div>
+              {label}
+            </button>
+            <Link className="home-button best-seller-enquire" href={whatsapp ?? '#shop-contact'} target={whatsapp ? '_blank' : undefined} rel={whatsapp ? 'noopener noreferrer' : undefined} aria-label={'Enquire about ' + book.title + (whatsapp ? ' on WhatsApp (opens in a new tab)' : '')}>Enquire</Link>
+          </li>
+        })}</ul> : <p>No titles are listed in this category yet.</p>}
+      </div>
+    </div>
+  </section>
+}

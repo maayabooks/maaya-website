@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { HomeContent } from '../App'
+import { currentSceneSettings, homeScenes, type SceneCopy } from '../home-scenes'
+import { homeCategories } from '../home-categories'
 import type { Snapshot } from './model'
 import { DraftPreview } from './DraftPreview'
 import { EditorWorkspace } from './EditorWorkspace'
@@ -18,16 +20,15 @@ function Slots({ title, hint, values, options, onChange }: { title: string; hint
 }
 export function HomepageEditor({ snapshot, onClose, onSaved }: { snapshot: Snapshot; onClose: () => void; onSaved: (backup: string) => Promise<void> }) {
   const original = snapshot.content.home as HomeContent
-  const books = (snapshot.content.catalog as { books: { id: number; title: string; author: string }[] }).books
-  const lists = (snapshot.content['reading-lists'] as { lists: { slug: string; title: string }[] }).lists
+  const { books } = snapshot.content.catalog as { books: { id: number; title: string; author: string }[] }
   const articles = (snapshot.content.journal as { articles: { slug: string; title: string; intro: string }[] }).articles
   const initial = {
-    hero: original.hero.featuredBookIds.map(String),
+    scenes: currentSceneSettings(original.scenes),
     collection: (original.collection.featuredBookIds ?? books.slice(0, 6).map(book => book.id)).map(String),
-    lists: original.readingLists.featuredSlugs ?? lists.slice(0, 3).map(list => list.slug),
     journal: original.journal.featuredArticleSlug,
   }
   const [selection, setSelection] = useState(initial)
+  const [editingSceneId, setEditingSceneId] = useState<string>()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [discard, setDiscard] = useState(false)
@@ -37,7 +38,7 @@ export function HomepageEditor({ snapshot, onClose, onSaved }: { snapshot: Snaps
   useEffect(() => {
     const element = dialog.current!, previous = document.activeElement as HTMLElement | null
     if (element.showModal) element.showModal(); else element.setAttribute('open', '')
-    element.querySelector('select')?.focus()
+    element.querySelector('input')?.focus()
     return () => { element.close?.(); previous?.focus() }
   }, [])
   useEffect(() => {
@@ -47,19 +48,21 @@ export function HomepageEditor({ snapshot, onClose, onSaved }: { snapshot: Snaps
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
   const article = articles.find(item => item.slug === selection.journal)
+  const scene = homeScenes.find(item => item.id === (editingSceneId ?? selection.scenes.featured[0])) ?? homeScenes[0]
+  const sceneCopy = selection.scenes.copy[scene.id] ?? scene
   const preview: HomeContent = {
     ...original,
-    hero: { ...original.hero, featuredBookIds: selection.hero.filter(Boolean).map(Number) },
+    scenes: selection.scenes,
     collection: { ...original.collection, featuredBookIds: selection.collection.filter(Boolean).map(Number) },
-    readingLists: { ...original.readingLists, featuredSlugs: selection.lists.filter(Boolean) },
     journal: { ...original.journal, featuredArticleSlug: selection.journal, ...(article && selection.journal !== original.journal.featuredArticleSlug ? { titleLine: article.title, emphasis: '', description: [article.intro] } : {}) },
   }
   const save = async (event: FormEvent) => {
     event.preventDefault(); if (saving) return
-    if (selection.hero.filter(Boolean).length !== 3 || selection.collection.filter(Boolean).length !== 6 || selection.lists.filter(Boolean).length !== 3 || !article) { setError('Choose 3 hero books, 6 collection books, 3 reading lists and 1 journal.'); return }
+    if (selection.collection.filter(Boolean).length !== 6 || !article) { setError('Choose 6 featured books and 1 journal.'); return }
+    const payload = { scenes: selection.scenes, collectionBookIds: selection.collection.map(Number), journalSlug: selection.journal }
     setSaving(true); setError('')
     try {
-      const response = await fetch('/__editor/api/homepage', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Editor-Token': snapshot.token }, body: JSON.stringify({ revisions: snapshot.revisions, homepage: { heroBookIds: selection.hero.map(Number), collectionBookIds: selection.collection.map(Number), readingListSlugs: selection.lists, journalSlug: selection.journal } }) })
+      const response = await fetch('/__editor/api/homepage', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Editor-Token': snapshot.token }, body: JSON.stringify({ revisions: snapshot.revisions, homepage: payload }) })
       if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('The editor server did not return JSON. It may be running an older version. Note your unsaved selections, stop the editor with Ctrl+C, run npm run edit again, and reopen the editor before saving.')
       const result = await response.json()
       if (!response.ok) throw new Error(result.error || 'Could not save homepage selections.')
@@ -69,14 +72,23 @@ export function HomepageEditor({ snapshot, onClose, onSaved }: { snapshot: Snaps
   }
   const bookOptions = books.map(book => ({ value: String(book.id), label: `${book.title} — ${book.author}` }))
   const fill = (values: string[], count: number) => Array.from({ length: count }, (_, index) => values[index] ?? '')
+  const sceneOptions = homeScenes.map(item => ({ value: item.id, label: item.label }))
+  const updateScene = (key: keyof Pick<SceneCopy, 'title' | 'description'>, value: string) => setSelection(current => {
+    const { title, description } = current.scenes.copy[scene.id] ?? scene
+    return { ...current, scenes: { ...current.scenes, copy: { ...current.scenes.copy, [scene.id]: { title, description, [key]: value } } } }
+  })
   return <dialog ref={dialog} className="editor-create" aria-labelledby="homepage-editor-title" onCancel={event => { event.preventDefault(); close() }}>
-    <header className="editor-create-heading"><div><small>CONTENT STUDIO</small><h2 id="homepage-editor-title">Homepage selections</h2></div><p>Choose the content. Arrange its order. Preview together.</p></header>
+    <header className="editor-create-heading"><div><small>CONTENT STUDIO</small><h2 id="homepage-editor-title">Homepage</h2></div><p>Edit the hero scenes, prioritize catalogue titles and choose the featured journal article.</p></header>
     <EditorWorkspace><form id="homepage-form" onSubmit={event => void save(event)}><fieldset disabled={saving}>
-      <Slots title="Hero books" hint="Three books, left → centre → right. Books can also appear in the collection below." values={fill(selection.hero, 3)} options={bookOptions} onChange={hero => setSelection({ ...selection, hero })} />
-      <Slots title="Collection books" hint="Six books in display order. Smaller screens show the first four; the full catalogue stays unchanged." values={fill(selection.collection, 6)} options={bookOptions} onChange={collection => setSelection({ ...selection, collection })} />
-      <Slots title="Reading lists" hint="Three featured lists in display order. Create additional lists using New reading list." values={fill(selection.lists, 3)} options={lists.map(list => ({ value: list.slug, label: list.title }))} onChange={lists => setSelection({ ...selection, lists })} />
+      <fieldset className="homepage-slot-group"><legend>Scene copy</legend>
+        <label>Scene to edit and preview<select value={scene.id} onChange={event => setEditingSceneId(event.target.value)}>{sceneOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+        <label>Scene headline<input required maxLength={60} value={sceneCopy.title} onChange={event => updateScene('title', event.target.value)} /></label>
+        <label>Scene description<textarea required maxLength={240} value={sceneCopy.description} onChange={event => updateScene('description', event.target.value)} /></label>
+      </fieldset>
+      <fieldset className="homepage-slot-group"><legend>Homepage category order</legend><p>The hero and Bestsellers share this order. Each hero button takes readers to its shelf.</p><ol>{homeCategories.map(category => <li key={category.id}>{category.label}</li>)}</ol></fieldset>
+      <Slots title="Collection books" hint="These books appear first when their category is featured. Each shelf shows up to six books." values={fill(selection.collection, 6)} options={bookOptions} onChange={collection => setSelection({ ...selection, collection })} />
       <fieldset className="homepage-slot-group"><legend>Featured journal</legend><label>Journal article<select required value={selection.journal} onChange={event => setSelection({ ...selection, journal: event.target.value })}>{articles.map(article => <option key={article.slug} value={article.slug}>{article.title}</option>)}</select></label><p>Choosing a different article replaces the homepage journal heading and description with that article’s title and introduction.</p></fieldset>
-    </fieldset>{error && <p role="alert">{error}</p>}</form><DraftPreview draft={{ kind: 'home', entry: preview }} /></EditorWorkspace>
-    <footer className="editor-create-actions"><span>{dirty ? 'Unsaved selections' : 'Current selections'} · publish separately</span>{discard ? <div role="alert">Discard homepage changes?<button type="button" onClick={onClose}>Discard changes</button><button type="button" onClick={() => setDiscard(false)}>Keep editing</button></div> : <button type="button" disabled={saving} onClick={close}>Close</button>}<button type="submit" form="homepage-form" className="editor-save" disabled={saving}>{saving ? 'Saving…' : 'Save homepage'}</button></footer>
+    </fieldset>{error && <p role="alert">{error}</p>}</form><DraftPreview draft={{ kind: 'home', entry: preview, sceneId: scene.id }} /></EditorWorkspace>
+    <footer className="editor-create-actions"><span>{dirty ? 'Unsaved changes' : 'Saved homepage'} · publish separately</span>{discard ? <div role="alert">Discard homepage changes?<button type="button" onClick={onClose}>Discard changes</button><button type="button" onClick={() => setDiscard(false)}>Keep editing</button></div> : <button type="button" disabled={saving} onClick={close}>Close</button>}<button type="submit" form="homepage-form" className="editor-save" disabled={saving}>{saving ? 'Saving…' : 'Save homepage'}</button></footer>
   </dialog>
 }

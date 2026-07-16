@@ -18,14 +18,16 @@ it('explains an old server HTML response without losing the journal selection', 
   expect((screen.getByLabelText('Journal article') as HTMLSelectElement).value).toBe('the-art-of-noticing')
   expect(onSaved).not.toHaveBeenCalled()
 })
-it('collects all homepage choices in one save and retains their order', async () => {
+it('saves the scene copy and book order with the shared homepage categories', async () => {
   const fetchMock = vi.fn().mockResolvedValue(Response.json({ backup: 'homepage-backup' }))
   vi.stubGlobal('fetch', fetchMock)
   const onSaved = vi.fn().mockResolvedValue(undefined)
   render(<HomepageEditor snapshot={snapshot} onSaved={onSaved} onClose={vi.fn()} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Move Hero books 1 later' }))
   fireEvent.click(screen.getByRole('button', { name: 'Move Collection books 1 later' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Move Reading lists 1 later' }))
+  fireEvent.change(screen.getByLabelText('Scene to edit and preview'), { target: { value: 'travel' } })
+  expect((screen.getByLabelText('Scene to edit and preview') as HTMLSelectElement).value).toBe('travel')
+  fireEvent.change(screen.getByLabelText('Scene headline'), { target: { value: 'Find a story for the road.' } })
+  expect(screen.getByRole('list').textContent).toBe('FictionTravelNatureCollege guidesExam books')
   const article = journal.articles.find(item => item.slug !== home.journal.featuredArticleSlug)!
   fireEvent.change(screen.getByLabelText('Journal article'), { target: { value: article.slug } })
   expect(fetchMock).not.toHaveBeenCalled()
@@ -33,7 +35,14 @@ it('collects all homepage choices in one save and retains their order', async ()
   await vi.waitFor(() => expect(onSaved).toHaveBeenCalledWith('homepage-backup'))
   expect(fetchMock.mock.calls[0][0]).toBe('/__editor/api/homepage')
   const body = JSON.parse(fetchMock.mock.calls[0][1].body)
-  expect(body.homepage).toEqual({ heroBookIds: [home.hero.featuredBookIds[1], home.hero.featuredBookIds[0], home.hero.featuredBookIds[2]], collectionBookIds: [2, 1, 3, 4, 5, 6], readingListSlugs: [lists.lists[1].slug, lists.lists[0].slug, lists.lists[2].slug], journalSlug: article.slug })
+  expect(body.homepage).toEqual({
+    scenes: {
+      featured: ['fiction', 'travel', 'nature', 'school-guides', 'exam-prep'],
+      copy: { travel: { title: 'Find a story for the road.', description: expect.stringContaining('train window') } },
+    },
+    collectionBookIds: [2, 1, 3, 4, 5, 6],
+    journalSlug: article.slug,
+  })
 })
 it('keeps choices on save failure and confirms discarding them', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ error: 'Catalog changed on disk.' }, { status: 400 })))

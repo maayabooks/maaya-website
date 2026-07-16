@@ -63,3 +63,17 @@ describe('email availability request', () => {
     }
   })
 })
+
+
+describe('book and category enquiry', () => {
+  it('includes the selected book and asks for more titles in the same category in both channels', () => {
+    const book = { id: 2, title: 'Before the Coffee Gets Cold', author: 'Toshikazu Kawaguchi', languageLabel: 'English', genre: 'Fiction' }
+    const chat = new URL(buildAvailabilityUrl([book])!).searchParams.get('text')!
+    const email = new URL(buildEmailAvailabilityUrl([book])!).searchParams.get('body')!.replaceAll('\r', '')
+    expect(chat).toContain('Before the Coffee Gets Cold')
+    expect(chat).toContain("I'd like to buy")
+    expect(chat).toContain('other Fiction books')
+    expect(chat).toContain('titles you currently have in this category')
+    expect(email).toBe(chat)
+  })
+})

@@ -1,0 +1,158 @@
+/* The atlas is a category map, with no individual books in the hero. */
+.home-page .hero-atlas { position: relative; isolation: isolate; color: #f4f0df; border-bottom: 0; --atlas-line: #e4e7c336; --quiet: #c2c9a8; --muted: #c7cebc; }
+.hero-atlas::before { content: ''; position: absolute; z-index: -1; inset: 0 -5.56%; background: radial-gradient(ellipse at 82% 35%, #435b3e 0, transparent 52%), #203b30; }
+.hero-atlas .hero-intro-body { display: grid; grid-template-columns: 1fr 1.05fr; gap: 36px; text-align: left; align-items: center; padding: 42px 0; }
+.hero-atlas .atlas-copy > .eyebrow { color: #c7cebc; font-size: 9px; letter-spacing: 2px; }
+.home-page .hero-atlas h1 { font-size: clamp(76px, 7.8vw, 116px); letter-spacing: -3px; line-height: .98; margin: 30px 0; }
+.home-page .hero-atlas h1 em { color: #ccd4b3; }
+.atlas-copy > p { max-width: 400px; font-size: 13px; line-height: 1.9; color: #c7cebc; margin: 0 0 30px; }
+.home-page .hero-atlas .primary-button { background: #e5e9cd; color: #203b30; box-shadow: none; }
+.hero-atlas a:focus-visible { outline-color: #f4f0df; }
+.curiosity-atlas { position: relative; height: 490px; min-width: 0; }
+.atlas-orbits { position: absolute; inset: 0; width: 100%; height: 100%; stroke: #dce3bd45; stroke-width: .8; overflow: visible; }
+.atlas-orbits .atlas-core-ring { stroke: #dce3bd75; fill: #dce3bd06; }
+.atlas-focus { position: absolute; top: 50%; left: 50%; width: 180px; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; pointer-events: none; }
+.atlas-focus > span { font-size: 7px; letter-spacing: 1.5px; color: #c7cebc; }
+.atlas-focus strong { font: 32px/1.05 var(--font-serif), Georgia, serif; animation: atlas-label-in .25s ease-out; }
+@keyframes atlas-label-in { from { opacity: 0; translate: 0 4px; } to { opacity: 1; translate: 0 0; } }
+.hero-atlas .atlas-links { position: absolute; inset: 0; display: block; max-width: none; margin: 0; }
+.hero-atlas .atlas-links > a { position: absolute; font: 21px var(--font-serif), Georgia, serif; color: #f4f0df; display: inline-flex; align-items: center; gap: 9px; padding: 8px 10px; background: #254234da; border-radius: 30px; }
+.atlas-point { width: 5px; height: 5px; border-radius: 50%; background: #d2dcb5; box-shadow: 0 0 14px #d2dcb570; }
+.atlas-links > a:hover .atlas-point, .atlas-links > a:focus-visible .atlas-point { box-shadow: 0 0 0 5px #d2dcb520, 0 0 18px #d2dcb5; }
+.atlas-link-0 { left: 4%; top: 19%; }
+.atlas-link-1 { right: 1%; top: 24%; }
+.atlas-link-2 { left: 0; bottom: 24%; }
+.atlas-link-3 { right: 0; bottom: 19%; }
+.atlas-link-4 { left: 43%; top: 1%; }
+.atlas-link-5 { left: 42%; bottom: 1%; }
+.atlas-caption { position: absolute; bottom: -26px; left: 0; width: 100%; text-align: center; color: #bac6a5; font-size: 7px; letter-spacing: 1.7px; }
+.hero-atlas .hero-scroll-footer { border-top-color: var(--atlas-line); }
+.hero-atlas .hero-scroll-footer > span { color: #c7cebc; }
+/* Two complementary panels: a coupon ticket and delivery information. */
+.perks-split { display: grid; grid-template-columns: 1.1fr 1fr; gap: 32px; align-items: stretch; }
+.coupon-stack { display: flex; flex-direction: column; gap: 22px; }
+.coupon-ticket { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 155px; position: relative; background: var(--sage); border: 1px solid var(--line); }
+.coupon-butter { background: var(--butter); }
+.coupon-clay { background: var(--clay); }
+.coupon-copy { padding: 28px; }
+.coupon-copy .eyebrow { font-size: 8px; letter-spacing: 1.3px; }
+.coupon-copy h3 { font-size: 31px; line-height: 1.1; margin: 20px 0 14px; }
+.coupon-copy > p, .coupon-terms p { font-size: 11px; line-height: 1.8; color: var(--muted); }
+.coupon-copy > .text-button { margin-top: 12px; }
+.coupon-terms { font-size: 10px; color: var(--muted); margin-top: 14px; }
+.coupon-terms summary { cursor: pointer; }
+.coupon-stub { position: relative; border-left: 1px dashed var(--quiet); padding: 28px 14px 12px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+.coupon-stub::before, .coupon-stub::after { content: ''; position: absolute; width: 18px; height: 18px; border: 1px solid var(--line); background: var(--paper); border-radius: 50%; left: -10px; }
+.coupon-stub::before { top: -10px; clip-path: inset(50% 0 0); }
+.coupon-stub::after { bottom: -10px; clip-path: inset(0 0 50%); }
+.coupon-stub > strong { font: 38px/1.05 var(--font-serif), Georgia, serif; margin-bottom: 24px; }
+.coupon-stub > span { font-size: 9px; color: var(--muted); }
+.coupon-stub > code { font: 12px var(--font-sans), sans-serif; letter-spacing: 1.6px; border: 1px solid var(--line); padding: 10px 8px; margin-top: 10px; user-select: all; }
+.coupon-copy-button { display: flex; align-items: center; gap: 6px; font-size: 9px; padding: 10px; }
+.coupon-copy-status { min-height: 20px; font-size: 9px; }
+.courier-panel { padding: 38px; background: var(--panel); display: flex; flex-direction: column; align-items: start; }
+.courier-panel > .eyebrow { font-size: 9px; }
+.courier-route { display: flex; width: 100%; align-items: center; gap: 20px; margin: auto 0; padding: 46px 0 36px; }
+.courier-route > span { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.courier-route small { font-size: 7px; letter-spacing: 1px; white-space: nowrap; color: var(--muted); }
+.courier-route-line { flex: 1; border-bottom: 1px dashed var(--quiet); position: relative; }
+.courier-route-line > svg { position: absolute; left: 50%; bottom: -16px; transform: translateX(-50%); background: var(--panel); padding: 3px; box-sizing: content-box; }
+.courier-panel h3 { font-size: clamp(38px, 4vw, 56px); line-height: 1.05; margin: 0 0 20px; max-width: 330px; }
+.courier-panel > p { font-size: 13px; color: var(--muted); line-height: 1.9; margin: 0; max-width: 360px; }
+.courier-panel-note { font-size: 11px; line-height: 1.9; margin: 28px 0; padding-top: 24px; border-top: 1px solid var(--line); width: 100%; color: var(--muted); }
+.courier-panel > .primary-button { margin-top: auto; }
+/* A reserved stage lets the parchment unroll without shifting the page. */
+.home-page .home-journal.journal-feature { display: block; background: transparent; border: 0; box-shadow: none; padding: 0; margin: 100px 0 0; }
+.journal-scroll-stage { --unfurl: 0; --scroll-height: 560px; position: relative; height: var(--scroll-height); max-width: 1060px; margin: auto; }
+.journal-paper { position: absolute; inset: 12px 18px; display: grid; place-items: center; background: linear-gradient(90deg, #b5a78430, transparent 6%, transparent 94%, #b5a78430), #eee6d2; color: #354534; clip-path: inset(calc((1 - var(--unfurl)) * 44%) 0); box-shadow: 0 14px 40px #2539291a; overflow: hidden; }
+.journal-paper-copy { text-align: center; padding: 40px; max-width: 700px; opacity: clamp(0, calc(var(--unfurl) * 1.7 - .4), 1); }
+.journal-paper-copy > .eyebrow { justify-content: center; color: #6e755e; font-size: 9px; }
+.journal-ornament { display: block; color: #8c9576; font: 28px var(--font-serif), Georgia, serif; margin: 18px 0; }
+.home-page .journal-paper h2 { font-size: clamp(52px, 6vw, 84px); margin: 16px 0 24px; line-height: 1.02; }
+.home-page .journal-paper p { font-size: 13px; line-height: 1.9; color: #6e755e; margin: 0 auto; max-width: 440px; }
+.home-page .journal-paper .text-button { justify-content: center; margin-top: 22px; color: #354534; }
+.journal-paper-signature { margin-top: 26px; font: italic 18px var(--font-serif), Georgia, serif; color: #8b9277; }
+.journal-watermark { position: absolute; right: -40px; bottom: -50px; width: 350px; height: 350px; opacity: .07; pointer-events: none; }
+.journal-roller { position: absolute; left: 0; right: 0; height: 24px; border: 1px solid #b9ab8d; border-radius: 14px; background: linear-gradient(#b4a17b, #e9dfc7 28%, #f6efd9 46%, #d2c3a3 75%, #a8956f); box-shadow: 0 6px 10px #203b3020; }
+.journal-roller::before, .journal-roller::after { content: ''; position: absolute; height: 32px; width: 10px; top: -5px; background: linear-gradient(90deg, #8f7b58, #d4c49f, #a18a62); border-radius: 4px; }
+.journal-roller::before { left: 9px; }
+.journal-roller::after { right: 9px; }
+.journal-roller-top { top: 0; transform: translateY(calc((1 - var(--unfurl)) * ((var(--scroll-height) - 24px) / 2))); }
+.journal-roller-bottom { bottom: 0; transform: translateY(calc((var(--unfurl) - 1) * ((var(--scroll-height) - 24px) / 2))); }
+@media (max-width: 1100px) {
+ .home-page .hero-atlas h1 { font-size: 84px; }
+ .hero-atlas .hero-intro-body { gap: 18px; }
+ .curiosity-atlas { height: 400px; }
+ .atlas-focus { width: 130px; }
+ .atlas-focus strong { font-size: 26px; }
+ .atlas-focus > span { font-size: 6px; }
+ .hero-atlas .atlas-links > a { font-size: 17px; padding: 6px; }
+ .perks-split { gap: 22px; }
+ .coupon-ticket { grid-template-columns: minmax(0, 1fr) 125px; }
+ .coupon-copy { padding: 22px; }
+ .coupon-copy h3 { font-size: 28px; }
+ .coupon-stub > strong { font-size: 30px; }
+ .courier-panel { padding: 30px; }
+}
+@media (max-width: 800px) {
+ .hero-atlas .hero-intro-body { grid-template-columns: 1fr; padding: 28px 0; gap: 12px; }
+ .atlas-copy { text-align: center; }
+ .atlas-copy > .eyebrow { justify-content: center; }
+ .home-page .hero-atlas h1 { font-size: 72px; margin: 22px 0; }
+ .atlas-copy > p { margin: 0 auto 20px; font-size: 12px; }
+ .curiosity-atlas { height: 310px; max-width: 450px; width: 100%; justify-self: center; }
+ .atlas-caption { bottom: -2px; font-size: 6px; }
+ .atlas-focus { gap: 10px; width: 115px; }
+ .atlas-focus strong { font-size: 24px; }
+ .atlas-link-0 { top: 15%; }
+ .atlas-link-1 { top: 20%; }
+ .atlas-link-2 { bottom: 22%; }
+ .atlas-link-3 { bottom: 17%; }
+ .atlas-link-4 { top: 0; }
+ .atlas-link-5 { bottom: 7%; }
+ .perks-split { grid-template-columns: 1fr; }
+ .coupon-ticket { grid-template-columns: minmax(0, 1fr) 155px; }
+ .courier-route { max-width: 360px; padding-block: 38px; }
+ .courier-panel h3 { max-width: none; }
+ .journal-scroll-stage { --scroll-height: 530px; }
+ .journal-paper-copy { padding: 30px; }
+}
+@media (max-width: 550px) {
+ .home-page .hero-atlas h1 { font-size: 62px; letter-spacing: -2px; }
+ .hero-atlas .hero-intro-body { padding: 22px 0 12px; }
+ .hero-atlas .atlas-links { display: block; }
+ .hero-atlas .atlas-links > a { font-size: 16px; gap: 5px; }
+ .atlas-links > a > svg { display: none; }
+ .curiosity-atlas { height: 270px; }
+ .atlas-focus strong { font-size: 22px; }
+ .atlas-focus > span { font-size: 5px; }
+ .atlas-focus { width: 95px; }
+ .atlas-point { width: 4px; height: 4px; }
+ .coupon-ticket { grid-template-columns: minmax(0, 1fr) 115px; }
+ .coupon-copy { padding: 22px 18px; }
+ .coupon-copy h3 { font-size: 28px; }
+ .coupon-stub { padding: 22px 10px 12px; }
+ .coupon-stub > strong { font-size: 28px; }
+ .coupon-stub > code { font-size: 10px; letter-spacing: .7px; }
+ .courier-panel { padding: 28px; }
+ .home-page .home-journal.journal-feature { margin-top: 70px; }
+ .journal-scroll-stage { --scroll-height: 520px; }
+ .journal-paper { inset-inline: 10px; }
+ .journal-paper-copy { padding: 28px 20px; }
+ .home-page .journal-paper h2 { font-size: 54px; }
+ .journal-paper-copy > .eyebrow { font-size: 7px; letter-spacing: 1px; }
+}
+@media (max-height: 720px) and (max-width: 550px) {
+ .home-page .hero-atlas h1 { font-size: 50px; margin: 16px 0; }
+ .atlas-copy > p { font-size: 11px; line-height: 1.65; margin-bottom: 14px; }
+ .hero-atlas .hero-intro-body { padding: 16px 0 8px; gap: 6px; }
+ .curiosity-atlas { height: 215px; }
+ .atlas-focus strong { font-size: 19px; }
+ .atlas-focus { width: 88px; gap: 8px; }
+ .hero-atlas .atlas-links > a { font-size: 14px; }
+ .atlas-caption { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+ .atlas-focus strong { animation: none; }
+ .journal-scroll-stage { --unfurl: 1; }
+}

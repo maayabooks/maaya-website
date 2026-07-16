@@ -7,6 +7,10 @@ describe('pre-rendered routes and metadata', () => {
     expect(new Set(routes).size).toBe(routes.length)
     expect(routes.every(route => !route.includes('#'))).toBe(true)
   })
+  it('excludes retired reading list pages from public routes', () => {
+    expect(routes.some(route => route.startsWith('/reading-lists'))).toBe(false)
+    expect(pageMetadata('/reading-lists').noindex).toBe(true)
+  })
   it('provides book-specific metadata and structured data', () => {
     const metadata = pageMetadata('/book/1')
     expect(metadata.title).toContain(books[0].title)
@@ -15,6 +19,7 @@ describe('pre-rendered routes and metadata', () => {
     expect(metadata.noindex).toBe(false)
   })
   it('keeps personal shelves and unknown routes out of search results', () => {
+    expect(routes).not.toContain('/bookshelf')
     expect(pageMetadata('/bookshelf').noindex).toBe(true)
     expect(pageMetadata('/missing').noindex).toBe(true)
   })

@@ -46,6 +46,7 @@
         "address": { "$ref": "#/definitions/lines" },
         "hours": { "$ref": "#/definitions/lines" },
         "hoursLabel": { "$ref": "#/definitions/text" },
+        "coordinates": { "type": "string", "pattern": "^(?:-?[0-9]{1,2}(?:\\.[0-9]+)?,-?[0-9]{1,3}(?:\\.[0-9]+)?)?$" },
         "directionsUrl": { "$ref": "#/definitions/optionalUrl" },
         "mapEmbedUrl": { "type": "string", "pattern": "^(https://www\\.google\\.com/maps(/embed\\?[^\\s]+|\\?q=[^\\s]+&output=embed))?$" },
         "mapTitle": { "$ref": "#/definitions/text" },

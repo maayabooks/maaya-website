@@ -11,5 +11,5 @@ export function Cover({ book }: { book: Book }) {
     return () => { active = false }
   }, [])
   const url = cachedCoverUrl(book, manifest)
-  return <div className={`cover ${book.style}`} aria-hidden="true"><span className="cover-author">{book.author}</span><span className="cover-title" lang={book.primaryLanguage.id} dir={book.primaryLanguage.direction}>{book.title}</span><span className="cover-art"><i /><i /><i /></span><span className="cover-footer">{book.cover.footer}</span>{url && url !== failedUrl && <img className="cached-cover-image" src={url} alt="" loading="lazy" decoding="async" onError={() => setFailedUrl(url)} />}</div>
+  return <div className={`cover ${book.style}`} aria-hidden="true"><span className="cover-author">{book.author}</span><span className="cover-title" lang={book.primaryLanguage.id} dir={book.primaryLanguage.direction}>{book.title}</span><span className="cover-art"><i /><i /><i /></span><span className="cover-footer">{book.cover.footer}</span>{url && url !== failedUrl && <img className="cached-cover-image" src={url} alt={`Cover of ${book.title}`} loading="lazy" decoding="async" onError={() => setFailedUrl(url)} />}</div>
 }

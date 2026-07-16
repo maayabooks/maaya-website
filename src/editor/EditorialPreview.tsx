@@ -27,7 +27,7 @@ export default function EditorialPreview() {
     return () => window.removeEventListener('message', receive)
   }, [])
   if (!preview) return <p style={{ padding: 32 }}>Waiting for your draft…</p>
-  if (preview.draft.kind === 'home') return <div onClickCapture={guardPreview}><App route="/" homeContent={preview.draft.entry} previewMode /></div>
+  if (preview.draft.kind === 'home') return <div onClickCapture={guardPreview}><App route="/" homeContent={preview.draft.entry} homeSceneId={preview.draft.sceneId ?? ''} previewMode /></div>
   if (preview.draft.kind === 'offers') return <main onClickCapture={guardPreview}>{activeOffers(preview.draft.entry, now).length === 0 && <div className="editor-preview-empty" role="status"><h2>No offers are visible</h2><p>{preview.draft.entry.enabled ? 'The coupons are paused, outside their schedule, or the list is empty.' : 'Show offers section is turned off.'}</p><p>Enable an offer or switch off “Preview whole section” to see the selected coupon’s design.</p></div>}<Offers position={preview.draft.entry.position} config={preview.draft.entry} /></main>
   const route = '/' + preview.draft.kind + (preview.view === 'page' ? '/__draft' : '')
   return <div onClickCapture={guardPreview}><App route={route} editorialDraft={preview.draft} previewMode /></div>

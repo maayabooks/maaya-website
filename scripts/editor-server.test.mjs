@@ -90,6 +90,21 @@ describe('local editor saving', () => {
     expect(() => check({ journalSlug: 'missing' })).toThrow('Unknown journal')
     for (const file of ['home', 'catalog', 'reading-lists', 'journal']) expect(() => check({}, { ...snapshot.revisions, [file]: 'stale' })).toThrow('changed on disk')
   })
+  it('saves featured categories, scenes and books without requiring legacy selections', async () => {
+    const { directory, snapshot } = await fixture()
+    const bestSellerCategoryIds = ['travel', 'fiction', 'art-culture', 'nature', 'classics']
+    const scenes = { featured: ['travel', 'fiction'], copy: { travel: { title: 'Take the long way.', description: 'Reading for the road.', action: 'Browse travel' } } }
+    const homepage = { bestSellerCategoryIds, scenes, collectionBookIds: [6, 5, 4, 3, 2, 1], journalSlug: snapshot.content.home.journal.featuredArticleSlug }
+    expect(() => prepareEdits(snapshot, [], snapshot.revisions, [], undefined, { ...homepage, bestSellerCategoryIds: [...bestSellerCategoryIds.slice(1), 'missing'] })).toThrow('unknown category')
+    expect(() => prepareEdits(snapshot, [], snapshot.revisions, [], undefined, { ...homepage, scenes: { ...scenes, featured: ['travel', 'missing'] } })).toThrow('unknown scene')
+    await saveEdits(directory, path.join(directory, 'backups'), [], snapshot.revisions, [], undefined, homepage)
+    const { content } = await readSnapshot(directory)
+    expect(content.home.scenes).toEqual(scenes)
+    expect(content.home.bestSellerCategoryIds).toEqual(bestSellerCategoryIds)
+    expect(content.home.collection.featuredBookIds).toEqual(homepage.collectionBookIds)
+    expect(content.home.hero).toEqual(snapshot.content.home.hero)
+    expect(content.home.readingLists).toEqual(snapshot.content.home.readingLists)
+  })
   it('adds, changes, reorders and removes coupons with a recoverable offers backup', async () => {
     const { directory, snapshot } = await fixture()
     const offers = structuredClone(snapshot.content.offers)

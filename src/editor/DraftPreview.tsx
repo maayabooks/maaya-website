@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { EditorialDraft, HomeContent } from '../App'
 import type { OffersConfig } from '../lib/offers'
-export type PreviewDraft = EditorialDraft | { kind: 'offers'; entry: OffersConfig } | { kind: 'home'; entry: HomeContent }
+export type PreviewDraft = EditorialDraft | { kind: 'offers'; entry: OffersConfig } | { kind: 'home'; entry: HomeContent; sceneId?: string }
 
 export function DraftPreview({ draft }: { draft: PreviewDraft }) {
   const frame = useRef<HTMLIFrameElement>(null)

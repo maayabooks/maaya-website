@@ -26,6 +26,15 @@ export function validateContent(content) {
     return seen
   }
   const genreIds = unique(content.catalog.genres, 'id', 'catalog.genres')
+  for (const id of content.home.bestSellerCategoryIds ?? []) {
+    if (!genreIds.has(id)) errors.push(`home.bestSellerCategoryIds: unknown category "${id}"`)
+  }
+  if (content.home.scenes) {
+    const sceneIds = new Set([...genreIds, 'school-guides', 'exam-prep'])
+    for (const id of [...content.home.scenes.featured, ...Object.keys(content.home.scenes.copy)]) {
+      if (!sceneIds.has(id)) errors.push(`home.scenes: unknown scene "${id}"`)
+    }
+  }
   const bookIds = unique(content.catalog.books, 'id', 'catalog.books')
   const languageIds = unique(content.catalog.languages, 'id', 'catalog.languages')
   for (const language of content.catalog.languages) {

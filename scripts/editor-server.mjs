@@ -62,10 +62,14 @@ export function prepareEdits(snapshot, changes, revisions, additions = [], offer
   }
   if (homepage !== undefined) {
     for (const name of ['home', 'catalog', 'reading-lists', 'journal']) if (revisions?.[name] !== snapshot.revisions[name]) throw new Error(`${name}.json changed on disk. Reload before saving the homepage.`)
-    if (!homepage || !Array.isArray(homepage.heroBookIds) || !Array.isArray(homepage.collectionBookIds) || !Array.isArray(homepage.readingListSlugs) || typeof homepage.journalSlug !== 'string') throw new Error('Invalid homepage selections.')
-    content.home.hero.featuredBookIds = homepage.heroBookIds
+    if (!homepage || !Array.isArray(homepage.collectionBookIds) || typeof homepage.journalSlug !== 'string') throw new Error('Invalid homepage selections.')
+    if (homepage.scenes === undefined && homepage.bestSellerCategoryIds === undefined && homepage.study === undefined && (!Array.isArray(homepage.heroBookIds) || !Array.isArray(homepage.readingListSlugs))) throw new Error('Invalid homepage selections.')
+    if (homepage.bestSellerCategoryIds !== undefined) content.home.bestSellerCategoryIds = structuredClone(homepage.bestSellerCategoryIds)
+    if (homepage.study !== undefined) content.home.study = structuredClone(homepage.study)
+    if (homepage.scenes !== undefined) content.home.scenes = structuredClone(homepage.scenes)
+    if (homepage.heroBookIds !== undefined) content.home.hero.featuredBookIds = homepage.heroBookIds
     content.home.collection.featuredBookIds = homepage.collectionBookIds
-    content.home.readingLists.featuredSlugs = homepage.readingListSlugs
+    if (homepage.readingListSlugs !== undefined) content.home.readingLists.featuredSlugs = homepage.readingListSlugs
     const article = content.journal.articles.find(item => item.slug === homepage.journalSlug)
     if (!article) throw new Error('Unknown journal selection.')
     if (content.home.journal.featuredArticleSlug !== article.slug) {

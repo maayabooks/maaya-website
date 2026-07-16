@@ -5,6 +5,7 @@ export type Snapshot = { content: Record<string, unknown>; revisions: Record<str
 export function fieldsFrom(content: Record<string, unknown>): Field[] {
   const result: Field[] = []
   const visit = (file: string, value: unknown, path: (string | number)[]) => {
+    if (file === 'home' && ['scenes', 'study', 'bestSellerCategoryIds'].includes(String(path[0]))) return
     if (file === 'home' && (path[0] === 'journal' && ['featuredArticleSlug', 'titleLine', 'emphasis', 'description'].includes(String(path[1])) || ['featuredSlugs', 'featuredBookIds'].includes(String(path[1])))) return
     if (typeof value === 'string') result.push({ id: JSON.stringify([file, path]), file, path, value })
     else if (Array.isArray(value)) value.forEach((child, index) => visit(file, child, [...path, index]))
