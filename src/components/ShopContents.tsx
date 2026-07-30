@@ -5,7 +5,6 @@ const stops = [
   { id: 'best-sellers', label: 'Bestsellers' },
   { id: 'shop-journal', label: 'Journal' },
   { id: 'shop-info', label: 'Visit' },
-  { id: 'shop-newsletter', label: 'Newsletter' },
 ]
 
 export function ShopContents() {

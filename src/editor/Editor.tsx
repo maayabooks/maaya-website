@@ -3,6 +3,7 @@ import { fieldsFrom, matchFields, displayText, normalized, changesFrom, type Sna
 import { CreateEditorial, type EditorialKind } from './CreateEditorial'
 import { HomepageEditor } from './HomepageEditor'
 import { ContentDashboard } from './ContentDashboard'
+import { BookPriceEditor } from './BookPriceEditor'
 
 const endpoint = '/__editor/api/content'
 const protectedContent = '.book-card, .cover, .list-card, .journal-card, .offer-card, .article-page, .full-book, .book-detail, .wishlist-row, .home-journal, .list-detail-note'
@@ -25,6 +26,7 @@ export default function Editor() {
   const [published, setPublished] = useState(false)
   const [creating, setCreating] = useState<EditorialKind>()
   const [homepageOpen, setHomepageOpen] = useState(false)
+  const [bookPricesOpen, setBookPricesOpen] = useState(false)
   const [previewRoute, setPreviewRoute] = useState('/')
   const contentMode = snapshot?.mode === 'content'
   const fields = useMemo(() => snapshot?.mode === 'content' ? [] : fieldsFrom(snapshot?.content || {}), [snapshot])
@@ -45,7 +47,7 @@ export default function Editor() {
     setSnapshot(data)
     return data
   }, [])
-  useEffect(() => { void load().then(data => setMessage(data.mode === 'content' ? 'Content curation mode. Use Homepage, New journal or New reading list.' : 'Double-click text to edit. Switch to Browse to navigate.')).catch(error => setMessage(error.message)) }, [load])
+  useEffect(() => { void load().then(data => setMessage(data.mode === 'content' ? 'Choose a workspace to edit your bookshop content.' : 'Double-click text to edit. Switch to Browse to navigate.')).catch(error => setMessage(error.message)) }, [load])
   useEffect(() => {
     if (!changes.length) return
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = '' }
@@ -207,7 +209,12 @@ export default function Editor() {
   return <div className={`live-editor ${contentMode ? 'content-editor' : ''}`}>
     <header className="editor-header"><strong>Margin · {contentMode ? 'Content studio' : 'Site text editor'}</strong>{snapshot && !contentMode && <label>Site preview<select aria-label="Site preview" value={previewRoute === '/stationery' ? '/stationery' : '/'} onChange={event => { bindings.current.clear(); setPreviewRoute(event.target.value) }}><option value="/">Bookstore</option><option value="/stationery">Maaya Stationery</option></select></label>}{snapshot && !contentMode && <div role="group" aria-label="Preview size"><button aria-pressed={!mobile} onClick={() => setMobile(false)}>Desktop</button><button aria-pressed={mobile} onClick={() => setMobile(true)}>Mobile · 390px</button></div>}<div className="editor-header-actions" role="group" aria-label="Publishing">{snapshot?.publishing?.enabled && <button className="editor-save" disabled={saving || changes.length > 0} onClick={() => setConfirmPublish(true)}>Publish &amp; exit</button>}</div></header>
     {!snapshot && <div className="editor-loading">Loading your workspace…</div>}
-    {contentMode ? <ContentDashboard disabled={saving} onHomepage={() => setHomepageOpen(true)} onJournal={() => setCreating('journal')} onReadingList={() => setCreating('reading-lists')} /> : snapshot && <div className={`editor-preview ${mobile ? 'editor-mobile' : ''}`}><iframe ref={iframe} title="Bookstore live preview" src={previewRoute} onLoad={() => { bindings.current.clear(); setFrameVersion(value => value + 1) }} /></div>}
+    {contentMode ? <ContentDashboard disabled={saving} onHomepage={() => setHomepageOpen(true)} onJournal={() => setCreating('journal')} onReadingList={() => setCreating('reading-lists')} onBookPrices={() => setBookPricesOpen(true)} /> : snapshot && <div className={`editor-preview ${mobile ? 'editor-mobile' : ''}`}><iframe ref={iframe} title="Bookstore live preview" src={previewRoute} onLoad={() => { bindings.current.clear(); setFrameVersion(value => value + 1) }} /></div>}
+    {bookPricesOpen && snapshot && <BookPriceEditor snapshot={snapshot} onClose={() => setBookPricesOpen(false)} onSaved={async () => {
+      await load()
+      setBookPricesOpen(false)
+      setMessage('Book price saved locally. Publish & exit when ready.')
+    }} />}
     {creating && snapshot && <CreateEditorial kind={creating} snapshot={snapshot} onClose={() => setCreating(undefined)} onCreated={async (route, backup) => {
       await load(); setCreating(undefined); setSelected(''); setCandidates([]); setShowFields(false)
       bindings.current.clear(); setPreviewRoute(route)

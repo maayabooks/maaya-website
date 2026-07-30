@@ -3,7 +3,7 @@ import path from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { contentDirectory } from './content-paths.mjs'
-import { validateContent } from './validate-content.mjs'
+import { bookPriceIds, validateContent } from './validate-content.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 export const contentNames = ['site', 'home', 'pages', 'catalog', 'reading-lists', 'journal', 'about', 'ui', 'inquiry', 'offers', 'shop', 'stationery']
@@ -19,8 +19,8 @@ export async function readSnapshot(directory) {
   return { content, revisions, raw }
 }
 
-export function prepareEdits(snapshot, changes, revisions, additions = [], offers, homepage) {
-  if (!Array.isArray(changes) || !Array.isArray(additions) || (changes.length + additions.length === 0 && offers === undefined && homepage === undefined) || changes.length > 500 || additions.length > 1) throw new Error('Provide text changes or one new editorial entry.')
+export function prepareEdits(snapshot, changes, revisions, additions = [], offers, homepage, bookPrice) {
+  if (!Array.isArray(changes) || !Array.isArray(additions) || (changes.length + additions.length === 0 && offers === undefined && homepage === undefined && bookPrice === undefined) || changes.length > 500 || additions.length > 1) throw new Error('Provide a content change.')
   const content = structuredClone(snapshot.content)
   const files = new Set(), seen = new Set()
   for (const change of changes) {
@@ -80,14 +80,25 @@ export function prepareEdits(snapshot, changes, revisions, additions = [], offer
     content.home.journal.featuredArticleSlug = article.slug
     files.add('home')
   }
+  if (bookPrice !== undefined) {
+    if (revisions?.catalog !== snapshot.revisions.catalog) throw new Error('catalog.json changed on disk. Reload before saving prices.')
+    if (!bookPrice || !bookPriceIds(content.catalog).has(bookPrice.id)) throw new Error('Unknown book.')
+    const { id, amountPaise, offerPaise } = bookPrice
+    if (amountPaise === null && offerPaise != null) throw new Error('An offer price needs a regular price.')
+    const prices = content.catalog.bookPrices ?? {}
+    if (amountPaise === null) delete prices[id]
+    else prices[id] = offerPaise == null ? { amountPaise } : { amountPaise, offerPaise }
+    content.catalog.bookPrices = prices
+    files.add('catalog')
+  }
   const errors = validateContent(content)
   if (errors.length) throw new Error(errors.slice(0, 6).join('\n'))
   return { content, files: [...files] }
 }
 
-export async function saveEdits(directory, backupRoot, changes, revisions, additions = [], offers, homepage) {
+export async function saveEdits(directory, backupRoot, changes, revisions, additions = [], offers, homepage, bookPrice) {
   const snapshot = await readSnapshot(directory)
-  const { content, files } = prepareEdits(snapshot, changes, revisions, additions, offers, homepage)
+  const { content, files } = prepareEdits(snapshot, changes, revisions, additions, offers, homepage, bookPrice)
   const transaction = randomUUID()
   const backup = path.join(backupRoot, transaction)
   await fs.mkdir(backup, { recursive: true })
@@ -120,7 +131,7 @@ export default function createEditorMiddleware({ publish, onPublished, repositor
   let saving = false
   return async (request, response, next) => {
         const endpoint = request.url?.split('?')[0]
-        if (!['/__editor/api/content', '/__editor/api/publish', '/__editor/api/create', '/__editor/api/offers', '/__editor/api/homepage'].includes(endpoint)) return next()
+        if (!['/__editor/api/content', '/__editor/api/publish', '/__editor/api/create', '/__editor/api/offers', '/__editor/api/homepage', '/__editor/api/book-price'].includes(endpoint)) return next()
         response.setHeader('Content-Type', 'application/json')
         response.setHeader('Cache-Control', 'no-store')
         const reply = (status, body) => { response.statusCode = status; response.end(JSON.stringify(body)) }
@@ -142,7 +153,7 @@ export default function createEditorMiddleware({ publish, onPublished, repositor
               body += chunk
               if (Buffer.byteLength(body) > 1024 * 1024) throw new Error('The edit request is too large.')
             }
-            const { changes, revisions, confirm, creation, offers, homepage } = JSON.parse(body)
+            const { changes, revisions, confirm, creation, offers, homepage, bookPrice } = JSON.parse(body)
             if (endpoint === '/__editor/api/publish') {
               if (!publish) throw new Error('Content publishing is not configured.')
               if (confirm !== 'publish-and-exit') throw new Error('Explicit publishing confirmation is required.')
@@ -152,7 +163,9 @@ export default function createEditorMiddleware({ publish, onPublished, repositor
               if (onPublished) response.once('finish', onPublished)
               return reply(200, result)
             }
-            const result = endpoint === '/__editor/api/homepage'
+            const result = endpoint === '/__editor/api/book-price'
+              ? await saveEdits(directory, backupRoot, [], revisions, [], undefined, undefined, bookPrice)
+              : endpoint === '/__editor/api/homepage'
               ? await saveEdits(directory, backupRoot, [], revisions, [], undefined, homepage)
               : endpoint === '/__editor/api/offers'
               ? await saveEdits(directory, backupRoot, [], revisions, [], offers)

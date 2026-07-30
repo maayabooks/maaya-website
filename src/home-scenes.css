@@ -1,6 +1,4 @@
 #root:has(> main > .home-page > .scene-hero) {
-  --scene-header-height: 100px;
-  --pinned-header-height: 68px;
   --home-gutter: max(5%, calc((100% - 1440px) / 2));
   position: relative;
   max-width: none;
@@ -10,10 +8,9 @@
   z-index: 10;
   inset: 0 5% auto;
   max-width: 1440px;
-  height: var(--scene-header-height);
   margin-inline: auto;
   color: #fbf8ed;
-  border-color: #ffffff38;
+  --header-rule: #ffffff38;
 }
 #root:has(> main > .home-page > .scene-hero) > .header .logo-fold,
 #root:has(> main > .home-page > .scene-hero) > .header nav a::after { background: currentColor; }
@@ -22,11 +19,10 @@
   position: fixed;
   inset: 0 0 auto;
   max-width: none;
-  height: var(--pinned-header-height);
   padding-inline: var(--home-gutter);
   color: var(--ink);
-  background: var(--paper);
-  border-color: var(--home-accent-edge);
+  background: var(--pinned-nav-surface);
+  --header-rule: var(--home-accent-edge);
 }
 #root:has(> main > .home-page > .shop-contents[data-pinned='true']) > .header :is(.header-search, :focus-visible) {
   color: var(--home-accent);
@@ -54,7 +50,7 @@
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
   min-height: 0;
-  padding-top: var(--scene-header-height, 100px);
+  padding-top: var(--storefront-header-height, 80px);
   position: relative;
   overflow: hidden;
 }
@@ -129,9 +125,6 @@
   .scene-navigation { padding-block: 2px 4px; }
   .scene-featured button { min-height: 46px; }
   .scene-tools { margin-left: auto; }
-}
-@media (max-width: 700px) {
-  #root:has(> main > .home-page > .scene-hero) { --scene-header-height: 80px; --pinned-header-height: 60px; }
 }
 @media (max-height: 640px) and (min-width: 621px) {
   .scene-copy { padding-block: 14px; }

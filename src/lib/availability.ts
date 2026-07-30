@@ -2,7 +2,7 @@ import { format, inquiry, shop, site } from '../content'
 import type { Book } from '../books'
 
 type InquiryConfig = typeof inquiry
-type InquiryBook = Pick<Book, 'id' | 'title' | 'author' | 'languageLabel'> & { genre?: string }
+type InquiryBook = Pick<Book, 'title' | 'author' | 'languageLabel'> & { id: number | string; genre?: string }
 
 function availabilityMessage(books: InquiryBook[], config: InquiryConfig) {
   const uniqueBooks = [...new Map(books.map(book => [book.id, book])).values()]

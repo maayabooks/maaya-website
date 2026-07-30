@@ -168,8 +168,7 @@
       "required": [
         "eyebrow",
         "title",
-        "linkLabel",
-        "description"
+        "linkLabel"
       ],
       "properties": {
         "featuredBookIds": { "type": "array", "minItems": 6, "maxItems": 6, "uniqueItems": true, "items": { "type": "integer", "minimum": 1 } },

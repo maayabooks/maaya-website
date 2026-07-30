@@ -1,11 +1,12 @@
-import { ArrowUpRight, BookOpen, LayoutTemplate, NotebookPen } from 'lucide-react'
+import { ArrowUpRight, BookOpen, IndianRupee, LayoutTemplate, NotebookPen } from 'lucide-react'
 
-export function ContentDashboard({ disabled, onHomepage, onJournal, onReadingList }: {
+export function ContentDashboard({ disabled, onHomepage, onJournal, onReadingList, onBookPrices }: {
   disabled: boolean
-  onHomepage: () => void; onJournal: () => void; onReadingList: () => void
+  onHomepage: () => void; onJournal: () => void; onReadingList: () => void; onBookPrices: () => void
 }) {
   const actions = [
     { title: 'Homepage', note: 'Edit the first page visitors see.', detail: 'Hero scenes, best sellers and journal', icon: LayoutTemplate, action: onHomepage, tone: 'sage' },
+    { title: 'Book prices', note: 'Set a selling price for a book.', detail: 'Add, update or remove prices', icon: IndianRupee, action: onBookPrices, tone: 'clay' },
     { title: 'New journal', note: 'Give your next story a home.', detail: 'Write an article with a live page preview', icon: NotebookPen, action: onJournal, tone: 'clay' },
     { title: 'New reading list', note: 'Bring a collection of books together.', detail: 'Choose books, arrange their order & preview', icon: BookOpen, action: onReadingList, tone: 'sage' },
   ]

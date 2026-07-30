@@ -2,12 +2,16 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import Ajv from 'ajv'
+import shelfPicks from '../src/home-shelf-picks.json' with { type: 'json' }
 
 import { contentDirectory } from './content-paths.mjs'
 const directory = fileURLToPath(new URL('../src/content/', import.meta.url))
 const names = ['site', 'home', 'pages', 'catalog', 'reading-lists', 'journal', 'about', 'ui', 'inquiry', 'offers', 'shop', 'stationery']
 const ajv = new Ajv({ allErrors: true })
 const validators = Object.fromEntries(names.map(name => [name, ajv.compile(JSON.parse(fs.readFileSync(path.join(directory, 'schemas', `${name}.schema.json`), 'utf8')))]))
+export function bookPriceIds(catalog) {
+  return new Set([...catalog.books.map(book => String(book.id)), ...Object.values(shelfPicks).flatMap(picks => picks.map(book => book.id))])
+}
 export function loadContent(source = contentDirectory()) {
   return Object.fromEntries(names.map(name => [name, JSON.parse(fs.readFileSync(path.join(source, `${name}.json`), 'utf8'))]))
 }
@@ -36,6 +40,11 @@ export function validateContent(content) {
     }
   }
   const bookIds = unique(content.catalog.books, 'id', 'catalog.books')
+  const priceIds = bookPriceIds(content.catalog)
+  for (const [id, price] of Object.entries(content.catalog.bookPrices ?? {})) {
+    if (!priceIds.has(id)) errors.push(`catalog.bookPrices: unknown book "${id}"`)
+    if (price.offerPaise !== undefined && price.offerPaise >= price.amountPaise) errors.push(`catalog.bookPrices.${id}: offer price must be below the regular price`)
+  }
   const languageIds = unique(content.catalog.languages, 'id', 'catalog.languages')
   for (const language of content.catalog.languages) {
     try {

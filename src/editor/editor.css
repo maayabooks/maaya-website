@@ -19,6 +19,10 @@
 .editor-panel textarea, .editor-panel input, .editor-panel select { display: block; width: 100%; border: 1px solid #9aa88e; border-radius: 5px; padding: 10px; background: #fff; color: #253c32; font: inherit; margin-block: 10px; }
 .editor-panel textarea { min-height: 130px; resize: vertical; }
 .editor-panel > button { margin-top: 12px; }
+.book-price-editor { width: min(520px, calc(100vw - 32px)); margin: auto; color: #253c32; }
+.book-price-editor label { font-size: 13px; font-weight: 600; }
+.book-price-editor .editor-create-buttons { margin-top: 20px; }
+.book-price-editor [role=alert] { color: #942b22; }
 .editor-field-list { display: grid; gap: 6px; }
 .editor-field-list button { text-align: left; min-width: 0; }
 .editor-field-list span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

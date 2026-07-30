@@ -32,7 +32,7 @@ Each JSON file points to its schema in `schemas/`. Editors with JSON Schema supp
 
 Edit `shop.json` to update demo or live details on the homepage, About page, and footer. The homepage uses a static address card and an Open in Maps button. Set `visit.coordinates` to a comma-separated latitude and longitude, or set `visit.directionsUrl` to use a specific Maps link. The About page also accepts a configured `visit.mapEmbedUrl`. The phone, WhatsApp number, email, social links, address, and hours all come from this file. Book enquiries use the number in `contact.whatsapp`, with the country code and digits only.
 
-The demo contains an example address and business hours, a +91 dummy phone and WhatsApp number, example.com contact links, and coordinates for central Chennai. Replace the values and clear `demoNotice` once the live details are ready. The newsletter signup is a front-end preview and does not collect email addresses.
+The shop configuration contains an example address and business hours, a +91 placeholder phone and WhatsApp number, example.com contact links, and coordinates for central Chennai. Replace those values when the shop details are ready.
 
 - `contact.phone`: public number in international format, e.g. `+91 12345 67890`. Creates a phone link.
 - `contact.email`: public inbox. Creates an email link.

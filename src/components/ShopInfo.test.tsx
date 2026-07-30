@@ -21,12 +21,12 @@ describe('shared shop information', () => {
     expect(screen.queryByText(content.courier.details)).toBeNull()
   })
 
-  it('renders complete demo details in the default preview', () => {
+  it('renders the configured details without demo labels', () => {
     render(<ShopInfo />)
-    expect(screen.getByText(content.demoNotice)).toBeTruthy()
+    expect(screen.queryByText(/^demo/i)).toBeNull()
     expect(screen.getByText(content.visit.address[1])).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Instagram' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: content.contact.email + ' Demo' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: content.contact.email })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Open in Maps' })).toBeTruthy()
     expect(document.querySelector('iframe')).toBeNull()
   })
@@ -34,7 +34,6 @@ describe('shared shop information', () => {
   it('activates the map and contact links from configured content on the detailed page', () => {
     const configured: ShopContent = {
       ...content,
-      demoNotice: '',
       contact: { ...content.contact, phone: '+91 12345 67890', email: 'shop@example.com', whatsapp: '911234567890', socials: [{ label: 'Instagram', url: 'https://www.instagram.com/example/' }] },
       visit: { ...content.visit, address: ['Example address'], hours: ['Monday–Saturday, 10–6'], directionsUrl: 'https://maps.google.com/', mapEmbedUrl: 'https://www.google.com/maps/embed?pb=example' },
     }

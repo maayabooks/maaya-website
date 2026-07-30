@@ -3,6 +3,11 @@
 html { min-height: 100%; background-color: var(--paper); transition: none; }
 body { min-height: 100vh; min-height: 100dvh; background-color: var(--paper); }
 #root { min-height: 100vh; min-height: 100dvh; background-color: var(--paper); }
+#root > .header {
+  height: var(--storefront-header-height);
+  /* Extend the painted rule without widening the header or its contents. */
+  border-image: linear-gradient(var(--header-rule, var(--line)), var(--header-rule, var(--line))) 1 / 0 0 1px / 0 100vmax 0;
+}
 
 /* Give each chapter of the homepage its own room. */
 .expanded-footer { margin-top: 80px; border-top: 1px solid var(--line); }

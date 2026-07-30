@@ -52,12 +52,39 @@ describe('local editor saving', () => {
       await middleware({ url: '/__editor/api/content', method: 'GET', headers: { host: 'localhost:3001' } }, response, () => {})
       expect(response.body.mode).toBe(mode)
       const token = response.body.token
-      for (const url of mode === 'text' ? ['/__editor/api/homepage', '/__editor/api/create', '/__editor/api/offers'] : ['/__editor/api/content']) {
+      for (const url of mode === 'text' ? ['/__editor/api/homepage', '/__editor/api/create', '/__editor/api/offers', '/__editor/api/book-price'] : ['/__editor/api/content']) {
         await middleware({ url, method: 'POST', headers: { host: 'localhost:3001', origin: 'http://localhost:3001', 'x-editor-token': token, 'content-type': 'application/json' } }, response, () => {})
         expect(response.statusCode).toBe(403)
         expect(response.body.error).toContain('unavailable')
       }
     }
+  })
+  it('sets and removes optional prices with catalogue revision checks', async () => {
+    const { directory, snapshot } = await fixture()
+    const backup = path.join(directory, 'backups')
+    const change = (state, id, amountPaise) => saveEdits(directory, backup, [], state.revisions, [], undefined, undefined, { id, amountPaise })
+    await expect(change(snapshot, 'missing', 49900)).rejects.toThrow('Unknown book')
+    await expect(change(snapshot, 'calculus', -100)).rejects.toThrow('amountPaise')
+    const middleware = editorServer({ mode: 'content', directory, backupRoot: backup })
+    const response = { setHeader() {}, end(value) { this.body = JSON.parse(value) } }
+    const host = 'localhost:3001'
+    await middleware({ url: '/__editor/api/content', method: 'GET', headers: { host } }, response, () => {})
+    const { token, revisions } = response.body
+    await middleware({
+      url: '/__editor/api/book-price', method: 'POST',
+      headers: { host, origin: 'http://' + host, 'x-editor-token': token, 'content-type': 'application/json' },
+      async *[Symbol.asyncIterator]() { yield JSON.stringify({ revisions, bookPrice: { id: 'calculus', amountPaise: 49950, offerPaise: 41950 } }) },
+    }, response, () => {})
+    expect(response.statusCode).toBe(200)
+    const saved = await readSnapshot(directory)
+    expect(saved.content.catalog.bookPrices.calculus).toEqual({ amountPaise: 49950, offerPaise: 41950 })
+    expect(() => prepareEdits(saved, [], saved.revisions, [], undefined, undefined, { id: 'calculus', amountPaise: 49950, offerPaise: 49950 })).toThrow('offer price must be below')
+    await expect(change(snapshot, 'calculus', null)).rejects.toThrow('changed on disk')
+    await change(saved, 'calculus', null)
+    const cleared = await readSnapshot(directory)
+    expect(cleared.content.catalog.bookPrices).not.toHaveProperty('calculus')
+    await change(cleared, String(snapshot.content.catalog.books[0].id), 30000)
+    expect((await readSnapshot(directory)).content.catalog.bookPrices[snapshot.content.catalog.books[0].id]).toEqual({ amountPaise: 30000 })
   })
   it('rejects direct text edits to protected content and homepage references', async () => {
     const { snapshot, change } = await fixture()

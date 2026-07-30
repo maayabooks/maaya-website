@@ -1,8 +1,8 @@
 import Router, { useRouter } from 'next/router'
 import { SiteLink as Link } from './components/SiteLink'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { AnimatePresence, motion, MotionConfig, useIsPresent, useReducedMotion } from 'motion/react'
-import { ArrowLeft, ArrowRight, Bookmark, BookOpen, Check, X, Moon, Sun, Menu, Feather, Copy, MessageCircle, Mail, Search } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Bookmark, BookOpen, Check, X, Moon, Sun, Menu, Feather, Copy, MessageCircle, Mail, Search, ShoppingCart } from 'lucide-react'
 import { books, findBook, type Book } from './books'
 import { Cover } from './Cover'
 import { TypewriterTitle } from './components/TypewriterTitle'
@@ -11,12 +11,13 @@ import { categories, type BookCategory } from './categories'
 import { Stationery } from './components/Stationery'
 import { HomeBooks } from './components/HomeBooks'
 import { PublisherCover } from './components/PublisherCover'
+import { BookPrice } from './components/BookPrice'
+import { AddToCartButton, BookshelfContents, BookshelfContext, type ShelfBook, type ShelfBookId } from './components/Bookshelf'
 import { HomeScenes } from './components/HomeScenes'
-import { Newsletter } from './components/Newsletter'
 import { ShopContents } from './components/ShopContents'
 import { homeCategories, type HomeCategoryId } from './home-categories'
 import type { SceneSettings } from './home-scenes'
-import type { PublisherBook } from './home-shelf-picks'
+import { homeShelfPicks, type PublisherBook } from './home-shelf-picks'
 import { ShopInfo, ShopChapters, ShopFooterDetails } from './components/ShopInfo'
 import { articles, readingLists } from './editorial'
 import { site, home as defaultHome, about, pages, ui, format } from './content'
@@ -29,6 +30,7 @@ function readStorage<T,>(key: string, fallback: T, validate: (value: unknown) =>
 }
 const fade = { initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -8 }, transition: { duration: .22 } }
 const withBrand = (text: string) => format(text, { brand: site.brand.name })
+const shelfBooks = new Map<ShelfBookId, ShelfBook>([...books, ...Object.values(homeShelfPicks).flat()].map(book => [book.id, book]))
 function Lines({ lines }: { lines: string[] }) {
   return <>{lines.map((line, index) => <span key={index}>{index > 0 && <br />}{line}</span>)}</>
 }
@@ -39,7 +41,7 @@ function Page({ children, homePage }: { children: ReactNode; homePage: boolean }
   useLayoutEffect(() => {
     if (!reduced && pageRef.current) return observeScrollReveals(pageRef.current)
   }, [reduced])
-  useEffect(() => {
+  useLayoutEffect(() => {
     const anchor = window.location.hash.slice(1)
     const target = anchor ? document.getElementById(anchor) : null
     // BrowseBooks owns category navigation; do not compete with its scroll.
@@ -47,35 +49,50 @@ function Page({ children, homePage }: { children: ReactNode; homePage: boolean }
       if (target) target.scrollIntoView({ behavior: 'instant', block: 'start' })
       else window.scrollTo({ top: 0, behavior: 'instant' })
     }
-    document.getElementById('page-content')?.focus({ preventScroll: true })
+    pageRef.current?.focus({ preventScroll: true })
   }, [])
   return <motion.div ref={pageRef} id="page-content" className={homePage ? 'home-page' : undefined} tabIndex={-1} inert={!present} initial={homePage || reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduced ? 0 : .28, ease: 'easeInOut' }}>{children}</motion.div>
 }
 function PageHeading({ label, title, text }: { label: string; title: string; text: string }) {
   return <div className="page-heading"><div className="eyebrow">{label}</div><h1>{title}</h1><p>{text}</p></div>
 }
-function Overlay({ children, title, close, bookPreview = false }: { children: ReactNode; title: string; close: () => void; bookPreview?: boolean }) {
+function Overlay({ children, title, close, bookPreview = false, drawer = false }: {
+  children: ReactNode; title: string; close: () => void; bookPreview?: boolean; drawer?: boolean
+}) {
   const ref = useRef<HTMLDialogElement>(null)
   const present = useIsPresent()
   const reduced = useReducedMotion()
   useEffect(() => {
     const previous = document.activeElement as HTMLElement
-    const oldOverflow = document.body.style.overflow
     const element = ref.current
-    element?.showModal(); document.body.style.overflow = 'hidden'
-    return () => { element?.close(); document.body.style.overflow = oldOverflow; if (previous?.isConnected) previous.focus({ preventScroll: true }) }
+    element?.showModal()
+    return () => { element?.close(); if (previous?.isConnected) previous.focus({ preventScroll: true }) }
   }, [])
-  const dialogClass = 'animated-dialog' + (bookPreview ? ' book-preview-dialog' : '') + (present ? '' : ' leaving')
+  const dialogClass = 'animated-dialog' + (bookPreview ? ' book-preview-dialog' : '') + (drawer ? ' bookshelf-drawer' : '') + (present ? '' : ' leaving')
   return <motion.dialog
     ref={ref}
     aria-label={title}
     className={dialogClass}
-    initial={reduced ? false : { opacity: 0, y: 22, scale: bookPreview ? .965 : .98 }}
-    animate={{ opacity: 1, y: 0, scale: 1 }}
-    exit={{ opacity: 0, y: reduced ? 0 : 14, scale: reduced ? 1 : .98, transition: { duration: reduced ? 0 : .2 } }}
-    transition={bookPreview ? { duration: reduced ? 0 : .38, ease: [.22, 1, .36, 1] } : { duration: reduced ? 0 : .2 }}
-    onCancel={e => { e.preventDefault(); close() }}
-    onClick={e => { if (e.target === ref.current) close() }}
+    initial={reduced ? false : drawer ? { opacity: 0, x: 38 } : { opacity: 0, y: 22, scale: bookPreview ? .965 : .98 }}
+    animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+    exit={{ opacity: 0, x: drawer && !reduced ? 38 : 0, y: drawer || reduced ? 0 : 14, scale: drawer || reduced ? 1 : .98, transition: { duration: reduced ? 0 : .2 } }}
+    transition={bookPreview || drawer ? { duration: reduced ? 0 : .38, ease: [.22, 1, .36, 1] } : { duration: reduced ? 0 : .2 }}
+    onKeyDown={e => {
+      if (e.key !== 'Escape') return
+      e.preventDefault()
+      e.stopPropagation()
+      close()
+    }}
+    onCancel={e => {
+      e.preventDefault()
+      const dialogs = document.querySelectorAll('dialog.animated-dialog[open]')
+      if (dialogs[dialogs.length - 1] === e.currentTarget) close()
+    }}
+    onClick={e => {
+      if (e.target !== ref.current) return
+      const rect = e.currentTarget.getBoundingClientRect()
+      if (!drawer || e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) close()
+    }}
   >
     <button className="dialog-close icon-button" aria-label={ui.accessibility.closeDialog} onClick={close}><X size={22} /></button>
     {children}
@@ -97,9 +114,12 @@ function BookstoreApp({ route = '/', editorialDraft, homeContent = defaultHome, 
   }, [router])
   const reduced = useReducedMotion()
   const [theme, setTheme] = useState<'light' | 'dark'>('dark')
+  const [saved, setSaved] = useState<ShelfBookId[]>([])
+  const [bookshelfOpen, setBookshelfOpen] = useState(false)
   const [storageReady, setStorageReady] = useState(false)
   useEffect(() => {
     setTheme(readStorage('dog-ear-theme', 'dark', (v): v is 'light' | 'dark' => v === 'light' || v === 'dark'))
+    setSaved(readStorage('dog-ear-shelf', [], (value): value is ShelfBookId[] => Array.isArray(value) && value.every(id => typeof id === 'string' || typeof id === 'number')))
     setStorageReady(true)
   }, [])
   const [preview, setPreview] = useState<{ book: Book | PublisherBook; fromShelf: boolean } | null>(null)
@@ -107,6 +127,20 @@ function BookstoreApp({ route = '/', editorialDraft, homeContent = defaultHome, 
   const [shelfCategory, setShelfCategory] = useState<HomeCategoryId>(() => homeCategories.find(category => category.id === homeSceneId)?.id ?? homeCategories[0].id)
   const [menuOpen, setMenuOpen] = useState(false)
   const [toast, setToast] = useState('')
+  const savedBooks = [...new Set(saved)].flatMap(id => shelfBooks.get(id) ?? [])
+  const cartLabel = `Cart, ${savedBooks.length} ${savedBooks.length === 1 ? 'book' : 'books'}`
+  const addToCart = (id: ShelfBookId) => {
+    setSaved(current => current.includes(id) ? current : [...current, id])
+    setToast('Book added to cart')
+  }
+  const removeFromCart = (id: ShelfBookId) => {
+    setSaved(current => current.filter(savedId => savedId !== id))
+    setToast('Book removed from cart')
+  }
+  useEffect(() => {
+    if (!storageReady || previewMode) return
+    try { localStorage.setItem('dog-ear-shelf', JSON.stringify(saved)) } catch { /* Session state remains available. */ }
+  }, [saved, storageReady, previewMode])
   useEffect(() => { if (!storageReady) return; document.documentElement.dataset.theme = theme; document.documentElement.style.colorScheme = theme; document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#141414' : site.metadata.themeColor); if (previewMode) return; try { localStorage.setItem('dog-ear-theme', JSON.stringify(theme)) } catch { /* Session state remains available. */ } }, [theme, storageReady, previewMode])
   useEffect(() => { if (toast) { const timer = window.setTimeout(() => setToast(''), 3000); return () => clearTimeout(timer) } }, [toast])
   useEffect(() => {
@@ -116,8 +150,14 @@ function BookstoreApp({ route = '/', editorialDraft, homeContent = defaultHome, 
       ?? pages.notFound.title
     document.title = route === '/' ? site.metadata.title : `${site.brand.name} — ${title}`
   }, [route])
-  const go = (path: string) => { setMenuOpen(false); setSelected(null); navigate(path) }
+  const go = (path: string) => { setMenuOpen(false); setBookshelfOpen(false); setSelected(null); navigate(path) }
   const nav = site.navigation.filter(item => !['/reading-lists', '/bookshelf'].some(path => item.href.startsWith(path)))
+  const headerNav = [{ href: '/', label: ui.common.home }, ...nav.filter(item => item.href !== '/')]
+  const scrollToHomeTop = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (route === '/' && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+      window.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' })
+    }
+  }
   const grid = (items: Book[]) => <BookGrid items={items} onPreview={setSelected} />
   const book = route.startsWith('/book/') ? books.find(b => String(b.id) === route.split('/')[2]) : undefined
   const article = editorialDraft?.kind === 'journal' ? editorialDraft.entry : articles.find(a => route === `/journal/${a.slug}`)
@@ -130,34 +170,37 @@ function BookstoreApp({ route = '/', editorialDraft, homeContent = defaultHome, 
   if (route === '/') content = <>
     <HomeScenes settings={home.scenes} previewSceneId={homeSceneId} onBrowse={browseBestsellers} onShelfSync={setShelfCategory} />
     <ShopContents />
-    <HomeBooks activeId={shelfCategory} onCategoryChange={setShelfCategory} onPreview={book => setPreview({ book, fromShelf: true })} featuredBookIds={home.collection.featuredBookIds} title={home.collection.title} description={home.collection.description} catalogueLabel={home.collection.linkLabel} />
+    <HomeBooks activeId={shelfCategory} onCategoryChange={setShelfCategory} onPreview={book => setPreview({ book, fromShelf: true })} featuredBookIds={home.collection.featuredBookIds} title={home.collection.title} catalogueLabel={home.collection.linkLabel} />
     <FeaturedJournal journal={home.journal} />
     <ShopInfo showOfferEnquiries />
-    <Newsletter />
   </>
   else if (route === '/collection') content = <BrowseBooks onPreview={setSelected} />
   else if (route === '/journal') content = <><PageHeading {...pages.journal} /><div className="journal-grid">{(editorialDraft?.kind === 'journal' ? [editorialDraft.entry] : articles).map((a, i) => <Link className={`journal-card journal-${i % 3}`} key={a.slug} href={`/journal/${a.slug}`}><div className="journal-art" aria-hidden="true">{a.artStyle === 'book' ? <BookOpen /> : a.artStyle === 'bookmark' ? <Bookmark /> : <Feather />}<span>{String(i + 1).padStart(2, '0')}</span></div><div className="eyebrow">{a.category}<span className="read-time">{a.time}</span></div><h2>{a.title}</h2><p>{a.intro}</p><span className="text-button">{ui.journal.read}<ArrowRight size={16} /></span></Link>)}</div></>
   else if (article) content = <article className="article-page"><Link className="back-button" href="/journal"><ArrowLeft size={15} />{ui.journal.back}</Link><PageHeading label={`${article.category} · ${article.time}`} title={article.title} text={article.intro} /><div className="article-byline"><span className="author-monogram">{site.brand.monogram}</span><span>{withBrand(ui.journal.byline)}<br /><small>{ui.journal.bylineNote}</small></span></div><div className="article-body">{article.paragraphs.map((p, index) => <p key={index}>{p}</p>)}<span className="article-end" aria-hidden="true">✳</span></div><div className="article-companion"><div><div className="eyebrow">{ui.journal.companionLabel}</div><h3>{findBook(article.book).title}</h3><Link className="text-button" href={`/book/${article.book}`}>{ui.journal.companionLink}<ArrowRight size={16} /></Link></div><Cover book={findBook(article.book)} /></div></article>
   else if (route === '/about') content = <><PageHeading {...pages.about} /><div className="story-layout"><div className="story-art"><span>{site.brand.name}</span><BookOpen strokeWidth={.7} /><em><Lines lines={about.illustrationLines} /></em></div><div className="story-copy"><h2><Lines lines={about.story.title} /></h2>{about.story.paragraphs.map((p, index) => <p key={index}>{withBrand(p)}</p>)}<Link className="text-button" href="/collection">{about.story.linkLabel}<ArrowRight size={16} /></Link></div></div><ShopChapters /><div className="values-grid">{about.values.map(value => <div key={value.id}><span className="eyebrow">{value.id}</span><h3>{value.title}</h3><p>{value.text}</p></div>)}</div><ShopInfo detailed /><section className="faq"><div><div className="eyebrow">{about.faq.eyebrow}</div><h2>{about.faq.title}</h2></div><div>{about.faq.items.map(({ question, answer }) => <details key={question}><summary>{question}<span>+</span></summary><p>{withBrand(answer)}</p></details>)}</div></section></>
-  else if (book) content = <><Link className="back-button" href={`/collection#category-${book.genreId}`}><ArrowLeft size={15} />{ui.book.back}</Link><section className="full-book"><div className={`full-book-art stage-${book.style}`}><Cover book={book} /><span>{ui.book.artCaption}</span></div><div className="full-book-copy"><div className="eyebrow">{book.genre} · {book.year}</div><h1 lang={book.primaryLanguage.id} dir={book.primaryLanguage.direction}>{book.title}</h1><p className="full-author">{format(ui.common.byAuthor, { author: book.author })}</p><p>{book.description}</p><blockquote>{book.note}</blockquote><BookInquiry book={book} /><button className="text-button" onClick={async () => { try { await navigator.clipboard.writeText(window.location.href); setToast(ui.feedback.linkCopied) } catch { setToast(ui.feedback.copyFallback) } }}><Copy size={15} />{ui.book.share}</button><dl className="book-facts"><div><dt>{ui.book.facts.author}</dt><dd>{book.author}</dd></div><div><dt>{ui.book.facts.published}</dt><dd>{book.year}</dd></div><div><dt>{ui.book.facts.genre}</dt><dd>{book.genre}</dd></div><div><dt>{ui.book.facts.language}</dt><dd>{book.languageLabel}</dd></div></dl><p className="edition-note">{withBrand(ui.book.editionNote)}</p></div></section><section className="related"><div className="eyebrow">{ui.book.relatedLabel}</div><h2>{ui.book.relatedTitle}</h2>{grid(books.filter(b => b.id !== book.id).slice(0, 3))}</section></>
+  else if (book) content = <><Link className="back-button" href={`/collection#category-${book.genreId}`}><ArrowLeft size={15} />{ui.book.back}</Link><section className="full-book"><div className={`full-book-art stage-${book.style}`}><Cover book={book} /><span>{ui.book.artCaption}</span></div><div className="full-book-copy"><div className="eyebrow">{book.genre} · {book.year}</div><h1 lang={book.primaryLanguage.id} dir={book.primaryLanguage.direction}>{book.title}</h1><p className="full-author">{format(ui.common.byAuthor, { author: book.author })}</p><p>{book.description}</p><blockquote>{book.note}</blockquote><BookPrice bookId={book.id} /><BookInquiry book={book} /><button className="text-button" onClick={async () => { try { await navigator.clipboard.writeText(window.location.href); setToast(ui.feedback.linkCopied) } catch { setToast(ui.feedback.copyFallback) } }}><Copy size={15} />{ui.book.share}</button><dl className="book-facts"><div><dt>{ui.book.facts.author}</dt><dd>{book.author}</dd></div><div><dt>{ui.book.facts.published}</dt><dd>{book.year}</dd></div><div><dt>{ui.book.facts.genre}</dt><dd>{book.genre}</dd></div><div><dt>{ui.book.facts.language}</dt><dd>{book.languageLabel}</dd></div></dl><p className="edition-note">{withBrand(ui.book.editionNote)}</p></div></section><section className="related"><div className="eyebrow">{ui.book.relatedLabel}</div><h2>{ui.book.relatedTitle}</h2>{grid(books.filter(b => b.id !== book.id).slice(0, 3))}</section></>
   else content = <div className="empty-state"><BookOpen size={40} /><h1>{pages.notFound.title}</h1><p>{pages.notFound.text}</p><Link href="/collection" className="primary-button">{pages.notFound.linkLabel}<ArrowRight size={16} /></Link></div>
-  return <MotionConfig reducedMotion="user" transition={{ duration: reduced ? 0 : .24 }}>
+  return <BookshelfContext.Provider value={{ saved, add: addToCart, remove: removeFromCart }}><MotionConfig reducedMotion="user" transition={{ duration: reduced ? 0 : .24 }}>
     <Link className="skip-link" href="#page-content" onClick={e => { e.preventDefault(); document.getElementById('page-content')?.focus() }}>{ui.accessibility.skipContent}</Link>
-    <header className="header"><Link href="/" className="wordmark" aria-label={site.brand.homeLabel}>{site.brand.name}<span className="logo-fold" /></Link><nav aria-label={ui.accessibility.mainNavigation}>{nav.map(({ href, label }) => <Link key={href} href={href} aria-current={route.startsWith(href) ? 'page' : undefined}>{label}</Link>)}</nav><div className="header-actions">
+    <header className="header"><Link href="/" className="wordmark" aria-label={site.brand.homeLabel} onClick={scrollToHomeTop}>{site.brand.name}<span className="logo-fold" /></Link><nav aria-label={ui.accessibility.mainNavigation}>{headerNav.map(({ href, label }) => <Link key={href} href={href} aria-current={(href === '/' ? route === '/' : route.startsWith(href)) ? 'page' : undefined} onClick={href === '/' ? scrollToHomeTop : undefined}>{label}</Link>)}</nav><div className="header-actions">
       <Link className="icon-button header-search" href="/collection" aria-label="Search the catalogue"><Search size={19} aria-hidden="true" /></Link>
       <button className="icon-button theme-toggle" aria-label={theme === 'light' ? ui.accessibility.switchToDark : ui.accessibility.switchToLight} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}><AnimatePresence mode="wait" initial={false}><motion.span key={theme} initial={{ opacity: 0, rotate: -60 }} animate={{ opacity: 1, rotate: 0 }} exit={{ opacity: 0, rotate: 60 }}>{theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}</motion.span></AnimatePresence></button>
+      <button type="button" className="bookshelf-trigger icon-button" aria-label={cartLabel} aria-haspopup="dialog" onClick={() => setBookshelfOpen(true)}><ShoppingCart size={19} aria-hidden="true" /><span className="bookshelf-trigger-label">Cart</span><span className="bookshelf-count" aria-hidden="true">{savedBooks.length}</span></button>
       <button className="icon-button mobile-menu-button" aria-label={ui.accessibility.openNavigation} onClick={() => setMenuOpen(true)}><Menu size={21} /></button>
     </div></header>
     <main><AnimatePresence mode="wait" initial={false}><Page key={route} homePage={route === '/'}>{content}</Page></AnimatePresence></main>
     <footer className="expanded-footer"><div><Link href="/" className="wordmark">{site.brand.name}<span className="logo-fold" /></Link><p>{site.footer.tagline}</p></div><div className="footer-links">{nav.map(({ href, label }) => <Link key={href} href={href}>{label}</Link>)}</div><ShopFooterDetails /><div className="footer-bottom"><span>© {new Date().getFullYear()} {site.brand.name}</span><span>{site.footer.note}</span><button onClick={() => window.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' })}>{site.footer.backToTop}</button></div></footer>
     <AnimatePresence>
+      {bookshelfOpen && <Overlay key="bookshelf" title="Cart" close={() => setBookshelfOpen(false)} drawer>
+        <BookshelfContents books={savedBooks} onPreview={setSelected} onClose={() => setBookshelfOpen(false)} />
+      </Overlay>}
       {preview && <Overlay key="book-preview" title={preview.book.title} close={() => setPreview(null)} bookPreview>
         <BookPreview book={preview.book} fromShelf={preview.fromShelf} onVisit={id => go(`/book/${id}`)} />
       </Overlay>}
-      {menuOpen && <Overlay key="menu" title={ui.accessibility.navigation} close={() => setMenuOpen(false)}><div className="mobile-menu"><div className="eyebrow">{ui.menu.eyebrow}</div>{[{ href: '/', label: ui.common.home }, ...nav].map(({ href, label }) => <Link key={href} href={href} onClick={() => setMenuOpen(false)}>{label}<ArrowRight size={20} /></Link>)}</div></Overlay>}
+      {menuOpen && <Overlay key="menu" title={ui.accessibility.navigation} close={() => setMenuOpen(false)}><div className="mobile-menu"><div className="eyebrow">{ui.menu.eyebrow}</div>{headerNav.map(({ href, label }) => <Link key={href} href={href} onClick={event => { setMenuOpen(false); if (href === '/') scrollToHomeTop(event) }}>{label}<ArrowRight size={20} /></Link>)}</div></Overlay>}
     </AnimatePresence>
     <div className="toast-region" role="status" aria-live="polite"><AnimatePresence>{toast && <motion.div key={toast} className="toast" {...fade}><Check size={16} />{toast}</motion.div>}</AnimatePresence></div>
-  </MotionConfig>
+  </MotionConfig></BookshelfContext.Provider>
 }
 
 type BookActions = { onPreview: (book: Book | PublisherBook) => void }
@@ -171,6 +214,7 @@ function BookGrid({ items, onPreview, categoryLabel }: BookActions & { items: (B
           {publisherBook ? <PublisherCover book={book} className="publisher-catalogue-cover" /> : <Cover book={book} />}
         </button>
         <span className="preview-hint">{ui.book.previewHint}<ArrowRight size={13} /></span>
+        <AddToCartButton book={book} compact />
       </div>
       <div className="book-meta"><span>{publisherBook ? categoryLabel : book.genre}</span><span>{String(index + 1).padStart(2, '0')}</span></div>
       {publisherBook
@@ -178,6 +222,7 @@ function BookGrid({ items, onPreview, categoryLabel }: BookActions & { items: (B
         : <Link href={`/book/${book.id}`} className="book-title" lang={book.primaryLanguage.id} dir={book.primaryLanguage.direction}>{book.title}</Link>}
       <p className="author">{book.author}</p>
       {!publisherBook && <><span className="book-language">{book.languageLabel}</span><p className="book-note">{book.note}</p></>}
+      <BookPrice bookId={book.id} />
     </motion.article>
   })}</AnimatePresence></div>
 }
@@ -291,17 +336,34 @@ function BookPreview({ book, fromShelf, onVisit }: { book: Book | PublisherBook;
       <h2 lang={catalogueBook?.primaryLanguage.id} dir={catalogueBook?.primaryLanguage.direction}>{book.title}</h2>
       <p className="detail-author">{format(ui.common.byAuthor, { author: book.author })}</p>
       {catalogueBook && <><p>{catalogueBook.description}</p><blockquote>“{catalogueBook.note}”</blockquote></>}
-      <BookInquiry book={book} fromShelf={fromShelf} />
+      <BookPrice bookId={book.id} />
+      <BookInquiry book={book} fromShelf={fromShelf} inPreview />
       {catalogueBook && <button className="text-button" onClick={() => onVisit(catalogueBook.id)}>{ui.book.visit}<ArrowRight size={16} /></button>}
     </div>
   </div>
 }
 
-function BookInquiry({ book, fromShelf = false }: { book: Book | PublisherBook; fromShelf?: boolean }) {
+function BookInquiry({ book, fromShelf = false, inPreview = false }: { book: Book | PublisherBook; fromShelf?: boolean; inPreview?: boolean }) {
   const { whatsapp, email } = fromShelf || 'coverFile' in book
     ? buildShelfInquiryUrls(book)
     : { whatsapp: buildAvailabilityUrl([book]), email: buildEmailAvailabilityUrl([book]) }
-  return <div className="book-enquiry-actions">{whatsapp && <Link className="primary-button" href={whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} />Ask about this book<ArrowRight size={16} /></Link>}{email && <Link className="text-button" href={email}><Mail size={15} />Enquire by email</Link>}{!whatsapp && !email && <Link className="primary-button" href="/about#shop-info">Contact the bookshop<ArrowRight size={16} /></Link>}</div>
+  const enquiryClass = inPreview ? 'text-button' : 'primary-button'
+  return <div className={inPreview ? 'book-enquiry-actions preview-book-enquiry' : 'book-enquiry-actions'}>
+    {inPreview && <>
+      <AddToCartButton book={book} descriptionId="book-preview-stock-note" />
+      <p className="preview-stock-note" id="book-preview-stock-note">Availability and pricing depend on current stock.</p>
+    </>}
+    <div className="book-enquiry-primary">
+      {whatsapp
+        ? <Link className={enquiryClass} href={whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} />Ask about this book<ArrowRight size={16} /></Link>
+        : email
+          ? <Link className={enquiryClass} href={email}><Mail size={15} />Enquire by email</Link>
+          : <Link className={enquiryClass} href="/about#shop-info">Contact the bookshop<ArrowRight size={16} /></Link>}
+      {!inPreview && <AddToCartButton book={book} compact={!whatsapp && !email} />}
+      {inPreview && whatsapp && email && <Link className="text-button" href={email}><Mail size={15} />Enquire by email</Link>}
+    </div>
+    {!inPreview && whatsapp && email && <Link className="text-button" href={email}><Mail size={15} />Enquire by email</Link>}
+  </div>
 }
 export default function App(props: Parameters<typeof BookstoreApp>[0]) {
   return props.route === '/stationery' ? <Stationery /> : <BookstoreApp {...props} />

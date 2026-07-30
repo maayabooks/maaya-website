@@ -8,17 +8,18 @@ import { format, ui } from '../content'
 import { buildShelfInquiryUrls } from '../lib/availability'
 import { Cover } from '../Cover'
 import { PublisherCover } from './PublisherCover'
+import { BookPrice, hasBookPrice } from './BookPrice'
+import { AddToCartButton } from './Bookshelf'
 import { SiteLink as Link } from './SiteLink'
 
 const relatedPicks: Partial<Record<HomeCategoryId, number>> = { fiction: 62, travel: 20, nature: 10 }
 
-export function HomeBooks({ activeId, onCategoryChange, onPreview, featuredBookIds = [], title = 'Bestsellers', description, catalogueLabel }: {
+export function HomeBooks({ activeId, onCategoryChange, onPreview, featuredBookIds = [], title = 'Bestsellers', catalogueLabel }: {
   activeId: HomeCategoryId
   onCategoryChange: (id: HomeCategoryId) => void
   onPreview: (book: Book | PublisherBook) => void
   featuredBookIds?: number[]
   title?: string
-  description: string
   catalogueLabel: string
 }) {
   const category = homeCategories.find(item => item.id === activeId)!
@@ -29,6 +30,7 @@ export function HomeBooks({ activeId, onCategoryChange, onPreview, featuredBookI
   const related = relatedId && !matching.some(book => book.id === relatedId) ? findBook(relatedId) : undefined
   const picks = [...featured, ...(catalogueCategory?.books ?? []), ...matching, ...homeShelfPicks[activeId], ...(related ? [related] : [])]
   const shelf = [...new Map(picks.map(book => [book.id, book])).values()].slice(0, 6)
+  const showPrices = shelf.every(book => hasBookPrice(book.id))
   const track = useRef<HTMLUListElement>(null)
   const [available, setAvailable] = useState({ previous: false, next: false })
 
@@ -56,7 +58,7 @@ export function HomeBooks({ activeId, onCategoryChange, onPreview, featuredBookI
 
   return <section id="best-sellers" className="home-best-sellers home-section" aria-labelledby="best-sellers-title">
     <div className="home-section-heading">
-      <div><h2 id="best-sellers-title" tabIndex={-1}>{title === 'Best sellers' ? 'Bestsellers' : title}</h2><p>{description}</p></div>
+      <h2 id="best-sellers-title" tabIndex={-1}>{title === 'Best sellers' ? 'Bestsellers' : title}</h2>
       <Link className="home-inline-link" href="/collection">{catalogueLabel}</Link>
     </div>
     <div className="best-seller-layout">
@@ -71,12 +73,13 @@ export function HomeBooks({ activeId, onCategoryChange, onPreview, featuredBookI
             <button type="button" aria-label="Next books" aria-controls="best-seller-track" disabled={!available.next} onClick={() => moveShelf(1)}><ChevronRight size={19} aria-hidden="true" /></button>
           </div>
         </div>
-        {shelf.length ? <ul key={category.id} id="best-seller-track" className="best-seller-track" ref={track} tabIndex={0} aria-labelledby="best-seller-category" style={{ '--shelf-count': shelf.length } as CSSProperties} onKeyDown={event => {
+        {shelf.length ? <ul key={category.id} id="best-seller-track" className="best-seller-track" data-show-prices={showPrices} ref={track} tabIndex={0} aria-labelledby="best-seller-category" style={{ '--shelf-count': shelf.length } as CSSProperties} onKeyDown={event => {
           if (event.target !== event.currentTarget || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return
           event.preventDefault()
           moveShelf(event.key === 'ArrowLeft' ? -1 : 1)
         }}>{shelf.map(book => {
-          const { whatsapp } = buildShelfInquiryUrls(book)
+          const { whatsapp, email } = buildShelfInquiryUrls(book)
+          const enquiry = whatsapp ?? email
           const label = <div className="best-seller-book-label"><strong lang={'primaryLanguage' in book ? book.primaryLanguage.id : 'en'} dir={'primaryLanguage' in book ? book.primaryLanguage.direction : 'ltr'} title={book.title}>{book.title}</strong><span title={book.author}>{book.author}</span></div>
           return <li key={book.id}>
             <button type="button" className="best-seller-book" aria-label={format(ui.accessibility.previewBook, { title: book.title })} aria-haspopup="dialog" onClick={() => onPreview(book)}>
@@ -85,7 +88,11 @@ export function HomeBooks({ activeId, onCategoryChange, onPreview, featuredBookI
                 : <Cover book={book} />}</div>
               {label}
             </button>
-            <Link className="home-button best-seller-enquire" href={whatsapp ?? '#shop-contact'} target={whatsapp ? '_blank' : undefined} rel={whatsapp ? 'noopener noreferrer' : undefined} aria-label={'Enquire about ' + book.title + (whatsapp ? ' on WhatsApp (opens in a new tab)' : '')}>Enquire</Link>
+            {showPrices && <div className="best-seller-price"><BookPrice bookId={book.id} /></div>}
+            {enquiry ? <div className="best-seller-actions">
+              <AddToCartButton book={book} />
+              <Link className="home-inline-link best-seller-enquire" href={enquiry} target={whatsapp ? '_blank' : undefined} rel={whatsapp ? 'noopener noreferrer' : undefined} aria-label={'Enquire about ' + book.title + (whatsapp ? ' on WhatsApp (opens in a new tab)' : ' by email')}>Enquire</Link>
+            </div> : <AddToCartButton book={book} compact />}
           </li>
         })}</ul> : <p>No titles are listed in this category yet.</p>}
       </div>
