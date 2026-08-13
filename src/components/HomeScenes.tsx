@@ -17,9 +17,8 @@ const subscribeToMotion = (onChange: () => void) => {
 const readMotionPreference = () => window.matchMedia(motionQuery).matches
 const pauseForServerRender = () => true
 
-export function HomeScenes({ settings = defaultSceneSettings, previewSceneId, onBrowse, onShelfSync }: {
+export function HomeScenes({ settings = defaultSceneSettings, onBrowse, onShelfSync }: {
   settings?: SceneSettings
-  previewSceneId?: string
   onBrowse: (id: HomeCategoryId) => void
   onShelfSync: (id: HomeCategoryId) => void
 }) {
@@ -34,11 +33,10 @@ export function HomeScenes({ settings = defaultSceneSettings, previewSceneId, on
   const [away, setAway] = useState(false)
   const [visible, setVisible] = useState(true)
   const [announcement, setAnnouncement] = useState('')
-  const previewing = previewSceneId !== undefined
-  const active = featured.find(scene => scene.id === (previewSceneId ?? selectedId)) ?? featured[0]
+  const active = featured.find(scene => scene.id === selectedId) ?? featured[0]
   const activeIndex = featured.indexOf(active)
   const advanceTo = featured[(activeIndex + 1) % featured.length].id
-  const canPlay = !previewing && !reduceMotion && !away && visible
+  const canPlay = !reduceMotion && !away && visible
   const countingDown = canPlay && !paused
   const lastSyncedScene = useRef<HomeCategoryId>(active.id)
 

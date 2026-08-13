@@ -1,14 +1,14 @@
-> Content source: the sibling **content** repository, under `../content/content/` from the website. All JSON file names below refer to that folder. This website directory contains only code, schemas and this reference. The editor saves to the sibling repo; `.cache/content/` is a generated build snapshot.
+> Edit the JSON files in the sibling content repository, under `../content/content/` or `../maaya-content/content/`. The website’s `.cache/content/` directory is a generated build snapshot.
 
 # Editing Margin’s content
 
 The JSON files hold most published copy, the main catalogue, and shop details. React handles layout and behavior. The homepage’s supplemental publisher picks live in the website source.
 
-Start `npm run edit:text` for general site copy, or `npm run edit:content` for the curation workspaces below. Text mode cannot modify catalog, journal, reading-list or offer JSON, nor homepage selection references or journal teaser copy. These restrictions are also enforced by the local save API. Both modes use this same content folder; stop the editor before switching commands.
+Run `npm run content:prepare` from the website after editing the source JSON to refresh and validate the local snapshot.
 
-In the editor’s **Homepage** workspace, choose a scene to edit its headline and description. The hero and Bestsellers share the category order in [home-categories.ts](../home-categories.ts). Fiction opens the homepage and each hero button jumps to its matching shelf. The desktop and mobile draft previews show the scene you select in the editor.
+Edit the hero headlines and descriptions in `home.json` under `scenes.copy`. The hero and Bestsellers share the category order in [home-categories.ts](../home-categories.ts). Fiction opens the homepage and each hero button jumps to its matching shelf.
 
-The workspace selects the books prioritised on the shelves under `home.collection.featuredBookIds` and the featured journal under `home.journal.featuredArticleSlug`. The publisher-listed College guides, Exam books, and supplemental Travel and Nature picks are in [home-shelf-picks.ts](../home-shelf-picks.ts). Their cover files live under `public/home-covers/`. Choosing a different journal copies its title and intro into the homepage feature.
+Choose which books to prioritise using `collection.featuredBookIds` in `home.json`. The publisher-listed College guides, Exam books, and supplemental Travel and Nature picks are in [home-shelf-picks.json](../home-shelf-picks.json). Their cover files live under `public/home-covers/`. Set the featured journal slug and its teaser copy in the `journal` section of `home.json`.
 
 ## File map
 
@@ -83,7 +83,7 @@ The availability panel’s `ui.description` supports `{count}`. Existing templat
 
 ## Legacy offers
 
-The public homepage does not render offers or coupon codes. The content bundle retains `offers.json` for compatibility with older bundles and editor clients.
+The content bundle retains `offers.json` for compatibility with older bundles.
 
 ## Add or edit a book
 
@@ -96,6 +96,8 @@ The public homepage does not render offers or coupon codes. The content bundle r
 7. Optionally add the new ID to a reading list or feature it on the homepage.
 
 Catalog order is the default curated order. New books automatically appear in search and the collection and get an individual `/book/{id}` page. Additional cover designs require CSS development; selecting an existing design only requires JSON.
+
+To set a price, add an entry under `bookPrices` in `catalog.json` keyed by book ID. Set `amountPaise` to the regular price in paise and optionally set `offerPaise` to a lower amount.
 
 When removing a book, update any homepage, article, or reading-list references to it. Validation catches broken references. Previously saved IDs that are no longer in the catalog are excluded from the visible shelf and WhatsApp request.
 
@@ -137,7 +139,7 @@ Validation rejects missing or unknown language references, duplicate IDs, invali
 - `home.json` → `journal.featuredArticleSlug` must match an article slug. Its promotional heading and description are separately editable in the same `journal` section.
 - A reading list can contain any non-empty set of unique book IDs. Counts update automatically. Choose `sage`, `butter`, or `clay` for its color.
 - An article needs a unique lowercase hyphenated `slug`, at least one paragraph, and a valid companion `book` ID. Choose `book`, `bookmark`, or `feather` for `artStyle`.
-- Add more reading lists or articles using **New reading list** / **New journal** in the local editor, or by adding JSON entries. Their cards and detail pages are generated automatically. **Create & preview** saves locally; **Publish & exit** publishes the content updates.
+- Add articles in `journal.json`. Their cards and detail pages are generated automatically. Reading-list records live in `reading-lists.json`.
 - Changing a slug changes its URL. Update any matching homepage reference too.
 - Navigation items can point to the supported page routes listed in `site.schema.json`. Reorder or rename these items in `site.json`.
 
@@ -168,8 +170,8 @@ Content is imported at build time. The dev server updates when JSON changes. For
 
 `/stationery` has its own header, footer, navigation, colours and motion within the same application. All shop copy, category cards, shopping-list sections, navigation labels, metadata and bookstore entry-card copy live in `stationery.json`. The file is validated and included in content export, pull and publishing.
 
-Run `npm run edit` or `npm run edit:text`, choose **Maaya Stationery** in **Site preview**, then double-click text or use Fields (search `stationery`). Save uses the existing validation, revision checks and backups. Use Content Studio for the homepage, journals and reading lists. Arrays have fixed slots for the designed sections. Edit their existing entries. `\n` in selected headings creates a line break.
+Edit the existing array entries in `stationery.json` to update the designed sections. Use `\n` for line breaks in headings that support them.
 
-The shop-details card uses `shop.address`, `shop.hours`, `shop.phone`, `shop.email`, `shop.whatsapp`, `shop.directionsUrl` and `shop.mapEmbedUrl`. These start empty and display editable pending messages, independently of the bookstore demo details. Address and hours support newline-separated text. Add these values through Fields in the text editor; mapEmbedUrl accepts only a Google Maps embed URL, not iframe HTML. The page respects reduced-motion preferences.
+The shop-details card uses `shop.address`, `shop.hours`, `shop.phone`, `shop.email`, `shop.whatsapp`, `shop.directionsUrl` and `shop.mapEmbedUrl`. These start empty and display editable pending messages, independently of the bookstore details. Address and hours support newline-separated text. Use a Google Maps embed URL for `shop.mapEmbedUrl`. The page respects reduced-motion preferences.
 
 The eight illustrated product cards are edited in `stationery.json` → `showcase`. They display in two rows of four on desktop and two columns on smaller screens. The illustrations show generic examples; the section does not publish invented prices or stock guarantees. The value explanation and supply-chain comparison share a desktop row. Individual headings, hero components, cards and shop details fade and rise on viewport entry using the same reveal animation as the bookstore. The ribbon loop and scroll animations respect reduced-motion preferences.

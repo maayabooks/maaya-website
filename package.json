@@ -5,12 +5,6 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
-    "edit": "node scripts/dev-editor.mjs",
-    "edit:text": "node scripts/dev-editor.mjs --mode=text",
-    "edit:content": "node scripts/dev-editor.mjs --mode=content",
-    "preedit:text": "npm run content:prepare",
-    "preedit:content": "npm run content:prepare",
-    "preedit": "npm run content:prepare",
     "build": "next build",
     "build:pages": "node scripts/build-pages.mjs",
     "lint": "eslint .",

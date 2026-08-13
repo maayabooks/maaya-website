@@ -11,7 +11,6 @@ import '../transitions.css'
 import '../Cover.css'
 import '../components/ShopInfo.css'
 import '../components/Stationery.css'
-import '../editor/editor.css'
 const sans = localFont({ src: '../../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2', variable: '--font-sans', display: 'block', weight: '100 900' })
 const serif = localFont({ src: '../../node_modules/@fontsource/libre-caslon-display/files/libre-caslon-display-latin-400-normal.woff2', variable: '--font-serif', display: 'block', weight: '400' })
 export default function Application({ Component, pageProps }: AppProps) {

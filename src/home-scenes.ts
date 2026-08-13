@@ -46,7 +46,3 @@ export function getHomeScenes(settings = defaultSceneSettings) {
     return copy ? { ...scene, title: copy.title, description: copy.description } : scene
   })
 }
-
-export function currentSceneSettings(settings = defaultSceneSettings): SceneSettings {
-  return { featured: defaultSceneSettings.featured, copy: settings.copy }
-}

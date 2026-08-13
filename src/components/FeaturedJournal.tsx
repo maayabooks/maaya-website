@@ -6,14 +6,14 @@ import { findBook } from '../books'
 import { Cover } from '../Cover'
 import { publicPath } from '../lib/site-url'
 
-export type JournalFeatureContent = Omit<typeof home.journal, 'sectionTitle' | 'sectionIntro'> & { sectionTitle?: string; sectionIntro?: string }
+const journal: Omit<typeof home.journal, 'sectionTitle' | 'sectionIntro'> & { sectionTitle?: string; sectionIntro?: string } = home.journal
 
 const journalPreviews = [
   { title: 'A book for the train', line: 'On choosing a travelling companion that fits in a coat pocket.', time: '3 min read', image: 'margin-warm-travel.webp', alt: 'Fields and palms seen through a train window' },
   { title: 'Notes in the margins', line: 'The small things we leave behind in the books we lend.', time: '4 min read', image: 'margin-shop-counter.webp', alt: 'Clothbound books resting on a wooden counter' },
 ]
 
-export function FeaturedJournal({ journal = home.journal }: { journal?: JournalFeatureContent }) {
+export function FeaturedJournal() {
   const article = articles.find(item => item.slug === journal.featuredArticleSlug)
   const book = article && findBook(article.book)
   return <section id="shop-journal" className="home-journal-feature home-section" aria-labelledby="home-journal-title">

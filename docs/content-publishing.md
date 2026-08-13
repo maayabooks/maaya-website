@@ -5,9 +5,9 @@
 
 `CONTENT_REPO_DIR=../content` in `website/.env` points at the real content repository. Its editable JSON is in `content/content/*.json`; its covers and manifest are in `content/book-covers/`. Schemas stay in the website repository. The website generates ignored build snapshots in `.cache/content/` and `public/book-covers/`.
 
-Run the editor from `website` with `npm run edit:text` or `npm run edit:content`. Saving writes to the content repo and refreshes the preview snapshot. All editor modes use the same sibling checkout. Local backups remain in `website/.cache/editor-backups/`.
+Edit JSON in the sibling content repository. From `website/`, run `npm run content:prepare` to validate the changes and refresh the website snapshot.
 
-To publish content, use `npm run content:publish` or the editor's Publish & exit. It validates the content repo, fetches its origin, rejects remote divergence, rejects unrelated staged files, stages only bundle files, commits, and pushes without force. Other unstaged files stay local. To pull updates, first commit/publish your content edits, then run `npm run content:pull`. Resolve Git conflicts in the content repo directly; no automatic overwrite option exists.
+To publish content, use `npm run content:publish`. It validates the content repo, fetches its origin, rejects remote divergence, rejects unrelated staged files, stages only bundle files, commits, and pushes without force. Other unstaged files stay local. To pull updates, first commit/publish your content edits, then run `npm run content:pull`. Resolve Git conflicts in the content repo directly; no automatic overwrite option exists.
 
 Website code is pushed separately from `website/`. Build/development/test commands prepare the local content first. CI sets `CONTENT_FETCH_ON_BUILD=1` and `CONTENT_REPO_URL` to clone/fetch a clean content checkout beside the website.
 

@@ -17,7 +17,7 @@ function App() {
   const route = useSyncExternalStore(subscribe, () => window.location.hash.slice(1) || '/', () => '/')
   return <RealApp route={route} />
 }
-import { format, home, inquiry, stationery, ui } from './content'
+import { format, inquiry, stationery, ui } from './content'
 import { categories } from './categories'
 import { books, languages } from './books'
 import { offers } from './lib/offers'
@@ -220,20 +220,6 @@ describe('bookshop journeys', () => {
     } finally { cleanup(); vi.useRealTimers() }
   })
 
-  it('shows the requested scene and its unsaved copy in the homepage preview', () => {
-    const scenes = { ...home.scenes, copy: { travel: { title: 'Find a story for the road', description: 'Start with a story.' } } }
-    render(<RealApp route="/" homeContent={{ ...home, scenes }} homeSceneId="travel" previewMode />)
-    expect(screen.getByRole('heading', { name: 'Find a story for the road' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Browse travel' }).getAttribute('href')).toBe('#best-sellers')
-    expect(screen.getByRole('button', { name: 'Scene rotation paused' }).getAttribute('aria-disabled')).toBe('true')
-  })
-
-  it('renders an unsaved journal through the real article layout', () => {
-    render(<RealApp route="/journal/__draft" editorialDraft={{ kind: 'journal', entry: { slug: 'draft', title: 'Draft journal title', category: 'Notes', time: '2 min', intro: 'Draft intro', paragraphs: ['Unsaved paragraph'], book: books[0].id, artStyle: 'feather' } }} />)
-    expect(document.querySelector('.article-page h1')?.textContent).toBe('Draft journal title')
-    expect(document.querySelector('.article-body')?.textContent).toContain('Unsaved paragraph')
-    expect(document.querySelector('.article-companion')?.textContent).toContain(books[0].title)
-  })
   it('does not render retired reading list routes', () => {
     render(<RealApp route="/reading-lists/a-quieter-weekend" />)
     expect(document.querySelector('.empty-state h1')?.textContent).toBe('This page wandered off.')

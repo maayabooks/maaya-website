@@ -4,7 +4,7 @@ The website and content are independent Git repositories in a shared workspace:
 
 ```text
 Maaya Stores/                 # workspace, not a Git repository
-  website/                    # maaya-website: app, editor, schemas, build
+  website/                    # maaya-website: app, schemas, build
   content/                    # maaya-content: content/*.json and book-covers/
   .legacy/                    # preserved history and migration backups; not published
 ```
@@ -16,8 +16,6 @@ Clone `Stephenpaul-03/maaya-website` into `website` and `Stephenpaul-03/maaya-co
 ```sh
 cd website
 npm run dev          # visitor site
-npm run edit:text    # edit all shop/site wording
-npm run edit:content # homepage, journals and reading lists
 npm test
 npm run build
 npm run build:pages  # GitHub Pages static export
@@ -27,7 +25,7 @@ The commands prepare content automatically. `npm run content:prepare` validates 
 
 ## Editing and publishing
 
-The local editor reads and saves JSON **directly in `../content/content/`**, with revision checks and backups under `website/.cache/editor-backups/`. Saving regenerates the website snapshot for live preview. Direct JSON edits are supported too; run `npm run content:prepare` afterward or restart dev. `npm run covers:sync` writes downloaded covers into the content repo, then refreshes generated assets.
+Edit the source JSON in `../content/content/`. Run `npm run content:prepare` afterward to validate the content and refresh the website snapshot, or restart the dev server. `npm run covers:sync` writes downloaded covers into the content repo and refreshes generated assets.
 
 - `npm run content:pull`: pull the actual content repo and regenerate; refuses to overwrite uncommitted content edits.
 - `npm run content:publish`: validate, commit bundle files and push the actual content repo. Unrelated staged files and remote divergence are rejected.

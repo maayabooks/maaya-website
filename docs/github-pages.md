@@ -30,4 +30,4 @@ In Settings → Pages, select **GitHub Actions** as Source. Run **Deploy visitor
 
 In maaya-content, set Actions variable `WEBSITE_REPOSITORY` to `Stephenpaul-03/maaya-website`. Add Actions secret `WEBSITE_DISPATCH_TOKEN`: a fine-grained token scoped to maaya-website, with Contents read/write access. The content workflow sends a repository_dispatch event to rebuild the site. Without the secret, deploy manually from the website Actions tab. Dispatch is skipped until WEBSITE_REPOSITORY is set. Never commit the token.
 
-`npm run build:pages` requires SITE_URL and uses NEXT_PUBLIC_BASE_PATH when provided. It generates out/ with sitemap.xml and robots.txt. The local editor is excluded from the static deployment.
+`npm run build:pages` requires SITE_URL and uses NEXT_PUBLIC_BASE_PATH when provided. It generates out/ with sitemap.xml and robots.txt.
