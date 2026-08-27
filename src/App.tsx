@@ -15,8 +15,7 @@ import { BookPrice } from './components/BookPrice'
 import { AddToCartButton, BookshelfContents, BookshelfContext, type ShelfBook, type ShelfBookId } from './components/Bookshelf'
 import { HomeScenes } from './components/HomeScenes'
 import { ShopContents } from './components/ShopContents'
-import { homeCategories, type HomeCategoryId } from './home-categories'
-import type { SceneSettings } from './home-scenes'
+import { getHomeScenes, type SceneSettings } from './home-scenes'
 import { homeShelfPicks, type PublisherBook } from './home-shelf-picks'
 import { ShopInfo, ShopChapters, ShopFooterDetails } from './components/ShopInfo'
 import { articles } from './editorial'
@@ -99,6 +98,7 @@ function Overlay({ children, title, close, bookPreview = false, drawer = false }
   </motion.dialog>
 }
 const sceneSettings = (home as { scenes?: SceneSettings }).scenes
+const homepageScenes = getHomeScenes(sceneSettings, categories)
 const collection: { title: string; linkLabel: string; featuredBookIds?: number[] } = home.collection
 
 function BookstoreApp({ route = '/' }: { route?: string }) {
@@ -118,7 +118,7 @@ function BookstoreApp({ route = '/' }: { route?: string }) {
   }, [])
   const [preview, setPreview] = useState<{ book: Book | PublisherBook; fromShelf: boolean } | null>(null)
   const setSelected = (book: Book | PublisherBook | null) => setPreview(book ? { book, fromShelf: false } : null)
-  const [shelfCategory, setShelfCategory] = useState<HomeCategoryId>(homeCategories[0].id)
+  const [shelfCategory, setShelfCategory] = useState(homepageScenes[0].id)
   const [menuOpen, setMenuOpen] = useState(false)
   const [toast, setToast] = useState('')
   const savedBooks = [...new Set(saved)].flatMap(id => shelfBooks.get(id) ?? [])
@@ -161,16 +161,16 @@ function BookstoreApp({ route = '/' }: { route?: string }) {
   const grid = (items: Book[]) => <BookGrid items={items} onPreview={setSelected} />
   const book = route.startsWith('/book/') ? books.find(b => String(b.id) === route.split('/')[2]) : undefined
   const article = articles.find(a => route === `/journal/${a.slug}`)
-  const browseBestsellers = (id: HomeCategoryId) => {
+  const browseBestsellers = (id: string) => {
     setShelfCategory(id)
     document.getElementById('best-sellers-title')?.focus({ preventScroll: true })
     document.getElementById('best-sellers')?.scrollIntoView({ block: 'start', behavior: reduced ? 'instant' : 'smooth' })
   }
   let content: ReactNode
   if (route === '/') content = <>
-    <HomeScenes settings={sceneSettings} onBrowse={browseBestsellers} onShelfSync={setShelfCategory} />
+    <HomeScenes settings={sceneSettings} categories={categories} onBrowse={browseBestsellers} onShelfSync={setShelfCategory} />
     <ShopContents />
-    <HomeBooks activeId={shelfCategory} onCategoryChange={setShelfCategory} onPreview={book => setPreview({ book, fromShelf: true })} featuredBookIds={collection.featuredBookIds} title={collection.title} catalogueLabel={collection.linkLabel} />
+    <HomeBooks activeId={shelfCategory} shelfCategories={homepageScenes} onCategoryChange={setShelfCategory} onPreview={book => setPreview({ book, fromShelf: true })} featuredBookIds={collection.featuredBookIds} title={collection.title} catalogueLabel={collection.linkLabel} />
     <FeaturedJournal />
     <ShopInfo showOfferEnquiries />
   </>

@@ -1,0 +1,38 @@
+.studio {
+  --accent: #e5bc91;
+  --border: #66564b;
+  min-height: 100dvh;
+  margin: 0;
+  padding: clamp(18px, 5vw, 65px);
+  color: #f8eee4;
+  background: #1b1715;
+  color-scheme: dark;
+}
+.header { display: flex; align-items: end; flex-wrap: wrap; justify-content: space-between; gap: 18px; border-bottom: 1px solid var(--border); padding-bottom: 22px; }
+.header p { color: var(--accent); }
+.header h1 { margin: 4px 0 0; font-size: clamp(50px, 7vw, 88px); }
+.header nav, .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.studio button { border: 1px solid var(--border); padding: 8px 14px; border-radius: 5px; font-weight: 650; }
+.studio button:disabled { opacity: .5; cursor: default; }
+.studio button[aria-pressed=true], .studio button[type=submit] { border-color: var(--accent); color: #1b1715; background: var(--accent); }
+.studio :is(button, select, input, textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.status { min-height: 2.2rem; margin: 14px 0; color: var(--accent); white-space: pre-wrap; }
+.workspace { min-width: 0; margin: 0; padding: 0; border: 0; }
+.columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.panel { width: 100%; max-width: 52rem; background: #26211d; border: 1px solid var(--border); border-radius: 8px; padding: clamp(14px, 3vw, 32px); }
+.panel h2 { margin: 0 0 12px; font-size: clamp(30px, 4vw, 48px); }
+.panel form, .panel label { display: grid; gap: 8px; }
+.panel form { margin-top: 14px; gap: 14px; justify-items: start; }
+.panel label { width: 100%; }
+.panel :is(input, select, textarea) { width: 100%; padding: 9px 11px; border-radius: 5px; border: 1px solid var(--border); background: #1b1715; color: inherit; font: inherit; }
+.panel textarea { resize: vertical; }
+.list { display: grid; gap: 8px; padding: 0; margin: 16px 0; }
+.list li { list-style: none; border-top: 1px solid var(--border); padding: 12px 0 0; overflow-wrap: anywhere; }
+.list li .actions { margin-top: 8px; }
+.list .actions select { width: auto; max-width: 100%; }
+.scene { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 180px; width: 100%; overflow: hidden; border-radius: 5px; background: var(--scene-background, #191613); }
+.scene div { padding: 16px; align-self: center; overflow-wrap: anywhere; }
+.scene h3 { font-size: clamp(22px, 3vw, 36px); margin: 4px 0 8px; }
+.scene img { width: 100%; height: 100%; min-height: 0; object-fit: cover; }
+.visuallyHidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 800px) { .columns { grid-template-columns: minmax(0, 1fr); } }

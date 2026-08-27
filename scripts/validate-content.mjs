@@ -30,6 +30,9 @@ export function validateContent(content) {
     return seen
   }
   const genreIds = unique(content.catalog.genres, 'id', 'catalog.genres')
+  for (const id of content.catalog.managedSectionIds ?? []) {
+    if (!genreIds.has(id)) errors.push(`catalog.managedSectionIds: unknown category "${id}"`)
+  }
   for (const id of content.home.bestSellerCategoryIds ?? []) {
     if (!genreIds.has(id)) errors.push(`home.bestSellerCategoryIds: unknown category "${id}"`)
   }

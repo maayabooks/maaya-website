@@ -1,6 +1,6 @@
 import { homeCategories, type HomeCategoryId } from './home-categories'
 
-export type SceneCopy = { title: string; description: string; action?: string }
+export type SceneCopy = { title: string; description: string; action?: string; artwork?: HomeCategoryId }
 export type SceneSettings = { featured: readonly string[]; copy: Record<string, SceneCopy> }
 
 const scenes = {
@@ -37,12 +37,25 @@ const scenes = {
 } satisfies Record<HomeCategoryId, { palette: string; image: string; alt: string; title: string; description: string }>
 
 export const homeScenes = homeCategories.map(category => ({ ...category, ...scenes[category.id] }))
-export type HomeScene = (typeof homeScenes)[number]
+export type HomeScene = Omit<(typeof homeScenes)[number], 'id' | 'label' | 'action'> & { id: string; label: string; action: string }
 export const defaultSceneSettings: SceneSettings = { featured: homeCategories.map(category => category.id), copy: {} }
 
-export function getHomeScenes(settings = defaultSceneSettings) {
-  return homeScenes.map(scene => {
-    const copy = settings.copy[scene.id]
-    return copy ? { ...scene, title: copy.title, description: copy.description } : scene
+export function getHomeScenes(settings = defaultSceneSettings, categories: readonly { id: string; label: string }[] = []): HomeScene[] {
+  const selected = settings.featured.flatMap(id => {
+    const preset = homeScenes.find(scene => scene.id === id)
+    const category = categories.find(item => item.id === id)
+    if (!preset && !category) return []
+    const label = category?.label ?? preset!.label
+    const copy = Object.hasOwn(settings.copy, id) ? settings.copy[id] : undefined
+    const artwork = copy?.artwork ? scenes[copy.artwork] : (preset ?? homeScenes[0])
+    return [{
+      ...artwork,
+      id,
+      label,
+      action: copy?.action ?? (preset?.label === label ? preset.action : 'Browse ' + label),
+      title: copy?.title ?? preset?.title ?? label,
+      description: copy?.description ?? preset?.description ?? 'Explore books in ' + label + '.',
+    }]
   })
+  return selected.length >= 2 ? selected : homeScenes
 }

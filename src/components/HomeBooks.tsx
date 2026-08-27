@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { books, findBook, type Book } from '../books'
 import { categories } from '../categories'
-import { homeCategories, type HomeCategoryId } from '../home-categories'
+import { type HomeCategoryId } from '../home-categories'
 import { homeShelfPicks, type PublisherBook } from '../home-shelf-picks'
 import { format, ui } from '../content'
 import { buildShelfInquiryUrls } from '../lib/availability'
@@ -12,23 +12,24 @@ import { BookPrice, hasBookPrice } from './BookPrice'
 import { AddToCartButton } from './Bookshelf'
 import { SiteLink as Link } from './SiteLink'
 
-const relatedPicks: Partial<Record<HomeCategoryId, number>> = { fiction: 62, travel: 20, nature: 10 }
+const relatedPicks: Partial<Record<string, number>> = { fiction: 62, travel: 20, nature: 10 }
 
-export function HomeBooks({ activeId, onCategoryChange, onPreview, featuredBookIds = [], title = 'Bestsellers', catalogueLabel }: {
-  activeId: HomeCategoryId
-  onCategoryChange: (id: HomeCategoryId) => void
+export function HomeBooks({ activeId, shelfCategories, onCategoryChange, onPreview, featuredBookIds = [], title = 'Bestsellers', catalogueLabel }: {
+  activeId: string
+  shelfCategories: readonly { id: string; label: string }[]
+  onCategoryChange: (id: string) => void
   onPreview: (book: Book | PublisherBook) => void
   featuredBookIds?: number[]
   title?: string
   catalogueLabel: string
 }) {
-  const category = homeCategories.find(item => item.id === activeId)!
+  const category = shelfCategories.find(item => item.id === activeId) ?? shelfCategories[0]
   const catalogueCategory = categories.find(item => item.id === activeId)
   const matching = books.filter(book => book.genreId === activeId)
   const featured = featuredBookIds.flatMap(id => matching.find(book => book.id === id) ?? [])
   const relatedId = relatedPicks[activeId]
   const related = relatedId && !matching.some(book => book.id === relatedId) ? findBook(relatedId) : undefined
-  const picks = [...featured, ...(catalogueCategory?.books ?? []), ...matching, ...homeShelfPicks[activeId], ...(related ? [related] : [])]
+  const picks = [...featured, ...(catalogueCategory?.books ?? []), ...matching, ...(homeShelfPicks[activeId as HomeCategoryId] ?? []), ...(related ? [related] : [])]
   const shelf = [...new Map(picks.map(book => [book.id, book])).values()].slice(0, 6)
   const showPrices = shelf.every(book => hasBookPrice(book.id))
   const track = useRef<HTMLUListElement>(null)
@@ -63,7 +64,7 @@ export function HomeBooks({ activeId, onCategoryChange, onPreview, featuredBookI
     </div>
     <div className="best-seller-layout">
       <div className="best-seller-categories" role="group" aria-label="Bestseller categories">
-        {homeCategories.map(item => <button type="button" key={item.id} aria-pressed={item.id === category.id} onClick={() => onCategoryChange(item.id)}>{item.label}</button>)}
+        {shelfCategories.map(item => <button type="button" key={item.id} aria-pressed={item.id === category.id} onClick={() => onCategoryChange(item.id)}>{item.label}</button>)}
       </div>
       <div className="best-seller-shelf">
         <div className="best-seller-shelf-heading">

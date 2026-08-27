@@ -25,6 +25,12 @@ The commands prepare content automatically. `npm run content:prepare` validates 
 
 ## Editing and publishing
 
+Run `npm run studio` from the website directory and open [Margin Studio](http://127.0.0.1:3012/studio). Studio saves to the local content repository.
+
+- **Books** adds titles to existing or new sections, moves books between sections, and reorders books and sections.
+- **Journal** creates and edits articles. Existing article URLs stay the same.
+- **Hero** creates, edits, previews, and reorders slides. Each slide uses its selected category for the matching Bestsellers shelf. The selected artwork supplies the slide palette.
+
 Edit the source JSON in `../content/content/`. Run `npm run content:prepare` afterward to validate the content and refresh the website snapshot, or restart the dev server. `npm run covers:sync` writes downloaded covers into the content repo and refreshes generated assets.
 
 - `npm run content:pull`: pull the actual content repo and regenerate; refuses to overwrite uncommitted content edits.

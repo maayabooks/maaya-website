@@ -1,4 +1,4 @@
-import { books, findBook, genres, type Book } from './books'
+import { books, genres, managedSectionIds, type Book } from './books'
 import { homeCategories } from './home-categories'
 import { homeShelfPicks, type PublisherBook } from './home-shelf-picks'
 
@@ -28,21 +28,24 @@ const selections: Record<string, { description: string; picks: number[] }> = {
 
 export type BookCategory = { id: string; label: string; description: string; books: (Book | PublisherBook)[] }
 
-const academicCategories = homeCategories.filter(({ id }) => id === 'school-guides' || id === 'exam-prep').map(({ id, label }): BookCategory => ({
-  id,
-  label,
-  description: id === 'school-guides'
-    ? 'Textbooks and course companions for college and university.'
-    : 'Practice sets and previous-year papers for entrance and competitive exams.',
-  books: [...books.filter(book => book.genreId === id), ...homeShelfPicks[id]],
-}))
-
-const academicIds = new Set(academicCategories.map(category => category.id))
-export const categories: BookCategory[] = [...genres.filter(genre => !academicIds.has(genre.id)).map(genre => ({
-  ...genre,
-  description: selections[genre.id]?.description ?? `Discover our picks in ${genre.label.toLowerCase()}.`,
-  books: selections[genre.id]?.picks.length
-    ? selections[genre.id].picks.map(findBook).filter(book => book?.genreId === genre.id)
-    : books.filter(book => book.genreId === genre.id).slice(0, 3),
-})), ...academicCategories]
+const school = homeCategories.find(({ id }) => id === 'school-guides')!
+const exam = homeCategories.find(({ id }) => id === 'exam-prep')!
+const catalogueGenres = [...genres, ...[school, exam].filter(category => !genres.some(genre => genre.id === category.id))]
+export const categories: BookCategory[] = catalogueGenres.map(genre => {
+  const matching = books.filter(book => book.genreId === genre.id)
+  if (genre.id === 'school-guides' || genre.id === 'exam-prep') return {
+    ...genre,
+    description: genre.id === 'school-guides'
+      ? 'Textbooks and course companions for college and university.'
+      : 'Practice sets and previous-year papers for entrance and competitive exams.',
+    books: [...matching, ...homeShelfPicks[genre.id]],
+  }
+  const curated = selections[genre.id]?.picks ?? []
+  const picks = curated.length ? curated.flatMap(id => matching.find(book => book.id === id) ?? []) : matching.slice(0, 3)
+  return {
+    ...genre,
+    description: selections[genre.id]?.description ?? `Discover our picks in ${genre.label.toLowerCase()}.`,
+    books: managedSectionIds.has(genre.id) ? matching : picks,
+  }
+})
 

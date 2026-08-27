@@ -2,7 +2,6 @@ import { ArrowDown, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
 import { useRouter } from 'next/router'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent } from 'react'
 import { defaultSceneSettings, getHomeScenes, type SceneSettings } from '../home-scenes'
-import type { HomeCategoryId } from '../home-categories'
 import { site } from '../content'
 import { SiteLink as Link } from './SiteLink'
 
@@ -17,18 +16,19 @@ const subscribeToMotion = (onChange: () => void) => {
 const readMotionPreference = () => window.matchMedia(motionQuery).matches
 const pauseForServerRender = () => true
 
-export function HomeScenes({ settings = defaultSceneSettings, onBrowse, onShelfSync }: {
+export function HomeScenes({ settings = defaultSceneSettings, categories, onBrowse, onShelfSync }: {
   settings?: SceneSettings
-  onBrowse: (id: HomeCategoryId) => void
-  onShelfSync: (id: HomeCategoryId) => void
+  categories?: readonly { id: string; label: string }[]
+  onBrowse: (id: string) => void
+  onShelfSync: (id: string) => void
 }) {
   const { basePath = '' } = useRouter()
   const reduceMotion = useSyncExternalStore(subscribeToMotion, readMotionPreference, pauseForServerRender)
-  const featured = getHomeScenes(settings)
+  const featured = getHomeScenes(settings, categories)
   const panels = useRef<HTMLDivElement>(null)
   const selectionRequest = useRef(0)
   const clock = useRef({ sceneId: '', remaining: rotationDelay })
-  const [selectedId, setSelectedId] = useState<HomeCategoryId>(featured[0].id)
+  const [selectedId, setSelectedId] = useState(featured[0].id)
   const [paused, setPaused] = useState(false)
   const [away, setAway] = useState(false)
   const [visible, setVisible] = useState(true)
@@ -38,7 +38,7 @@ export function HomeScenes({ settings = defaultSceneSettings, onBrowse, onShelfS
   const advanceTo = featured[(activeIndex + 1) % featured.length].id
   const canPlay = !reduceMotion && !away && visible
   const countingDown = canPlay && !paused
-  const lastSyncedScene = useRef<HomeCategoryId>(active.id)
+  const lastSyncedScene = useRef(active.id)
 
   useEffect(() => {
     // Leaving the hero preserves a shelf choice until the visitor returns.
@@ -67,7 +67,7 @@ export function HomeScenes({ settings = defaultSceneSettings, onBrowse, onShelfS
     }
   }, [])
 
-  const prepareScene = useCallback(async (id: HomeCategoryId) => {
+  const prepareScene = useCallback(async (id: string) => {
     const image = panels.current?.querySelector<HTMLImageElement>('[data-scene-id="' + id + '"] img')
     await image?.decode?.().catch(() => {})
   }, [])
@@ -93,7 +93,7 @@ export function HomeScenes({ settings = defaultSceneSettings, onBrowse, onShelfS
     }
   }, [active.id, advanceTo, countingDown, prepareScene])
 
-  const chooseScene = async (id: HomeCategoryId) => {
+  const chooseScene = async (id: string) => {
     const request = ++selectionRequest.current
     await prepareScene(id)
     if (request !== selectionRequest.current) return
@@ -105,7 +105,7 @@ export function HomeScenes({ settings = defaultSceneSettings, onBrowse, onShelfS
     const next = featured[(activeIndex + direction + featured.length) % featured.length]
     void chooseScene(next.id)
   }
-  const browse = (event: MouseEvent<HTMLAnchorElement>, id: HomeCategoryId) => {
+  const browse = (event: MouseEvent<HTMLAnchorElement>, id: string) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
     if (!reduceMotion) event.currentTarget.animate?.([

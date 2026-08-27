@@ -9,6 +9,11 @@
     "languages"
   ],
   "properties": {
+    "managedSectionIds": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
     "genres": {
       "type": "array",
       "minItems": 1,

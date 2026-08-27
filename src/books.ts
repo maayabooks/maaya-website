@@ -1,5 +1,6 @@
 import catalog from '../.cache/content/catalog.json'
 export const genres = catalog.genres
+export const managedSectionIds = new Set((catalog as { managedSectionIds?: string[] }).managedSectionIds)
 export const languages = catalog.languages
 export type Book = (typeof catalog.books)[number] & {
   genre: string

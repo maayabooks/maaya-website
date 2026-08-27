@@ -90,6 +90,32 @@ async function locked(config, task) {
   try { handle = await fs.open(lock, 'wx') } catch { throw new Error('Another content operation is running. Try again after it finishes.') }
   try { return await task() } finally { await handle.close(); await fs.unlink(lock) }
 }
+
+export async function saveContentDocument(name, document, revision, config = configuration()) {
+  if (!['catalog', 'home', 'journal'].includes(name)) throw new Error('Choose a Studio document.')
+  return locked(config, async () => {
+    const relative = 'content/' + name + '.json'
+    const files = await readBundle(config.checkout)
+    if (digest(files.get(relative)) !== revision) return null
+    const content = Object.fromEntries(names.map(key => [key, JSON.parse(files.get('content/' + key + '.json'))]))
+    content[name] = document
+    const errors = validateContent(content)
+    if (errors.length) throw new Error(errors.slice(0, 6).join('\n'))
+    const bytes = Buffer.from(JSON.stringify(document, null, 2) + '\n')
+    const updated = new Map([[relative, bytes]])
+    await writeBundle(config.checkout, updated)
+    let snapshotUpdated = false
+    try {
+      if (await exists(path.join(config.directory, '.cache/content', name + '.json'))) {
+        await writeBundle(config.directory, updated, true)
+        snapshotUpdated = true
+      }
+    } catch {
+      // The source save already succeeded. The snapshot can be regenerated.
+    }
+    return { revision: digest(bytes), snapshotUpdated }
+  })
+}
 async function checkout(config) {
   if (!await exists(path.join(config.checkout, '.git'))) {
     if (await exists(config.checkout)) throw new Error('Content directory exists but is not a Git repository. Nothing was overwritten.')
