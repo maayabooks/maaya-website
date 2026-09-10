@@ -34,11 +34,11 @@ export async function handleStudioContent(req, res, origin) {
       }
       chunks.push(chunk)
     }
-    const { name, document, revision } = JSON.parse(Buffer.concat(chunks))
+    const { name, document, revision, upload } = JSON.parse(Buffer.concat(chunks))
     if (!['catalog', 'home', 'journal'].includes(name) || typeof revision !== 'string' || !document) {
       return respond(400, { error: 'Choose a document and reload its current revision before saving.' })
     }
-    const saved = await saveContentDocument(name, document, revision)
+    const saved = await saveContentDocument(name, document, revision, undefined, upload)
     if (!saved) return respond(409, { error: 'This document changed on disk. Copy any unsaved edits before reloading Studio.' })
     return respond(200, saved)
   } catch (error) {

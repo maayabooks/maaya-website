@@ -10,6 +10,12 @@ import { root, names, contentRepository } from './content-paths.mjs'
 export { root, names }
 const execute = promisify(execFile)
 const digest = data => createHash('sha256').update(data).digest('hex')
+const journalImageLimit = 2 * 1024 * 1024
+function journalImageExtension(bytes) {
+  if (bytes.subarray(0, 3).toString('hex') === 'ffd8ff') return 'jpg'
+  if (bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a') return 'png'
+  if (bytes.subarray(0, 4).toString() === 'RIFF' && bytes.subarray(8, 12).toString() === 'WEBP') return 'webp'
+}
 export function configuration(env = process.env, directory = root) {
   directory = path.resolve(directory)
   const repo = env.CONTENT_REPO_URL || ''
@@ -60,6 +66,14 @@ export async function readBundle(directory, website = false) {
     if (image.length > 5 * 1024 * 1024) throw new Error('Cover exceeds 5 MB: ' + record.path)
     files.set(record.path, image)
   }
+  for (const { image } of content.journal.articles) {
+    if (!image || files.has(image.path)) continue
+    const bytes = await regularRead(directory, (website ? 'public/' : '') + image.path)
+    if (bytes.length > journalImageLimit || image.path !== 'journal-images/' + digest(bytes) + '.' + journalImageExtension(bytes)) {
+      throw new Error('Invalid journal image: ' + image.path)
+    }
+    files.set(image.path, bytes)
+  }
   return files
 }
 export function bundleHash(files) {
@@ -91,18 +105,35 @@ async function locked(config, task) {
   try { return await task() } finally { await handle.close(); await fs.unlink(lock) }
 }
 
-export async function saveContentDocument(name, document, revision, config = configuration()) {
+export async function saveContentDocument(name, document, revision, config = configuration(), upload) {
   if (!['catalog', 'home', 'journal'].includes(name)) throw new Error('Choose a Studio document.')
   return locked(config, async () => {
     const relative = 'content/' + name + '.json'
     const files = await readBundle(config.checkout)
     if (digest(files.get(relative)) !== revision) return null
     const content = Object.fromEntries(names.map(key => [key, JSON.parse(files.get('content/' + key + '.json'))]))
+    const updated = new Map()
+    if (upload) {
+      if (name !== 'journal' || typeof upload.base64 !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(upload.base64)) {
+        throw new Error('Choose a JPEG, PNG or WebP journal image.')
+      }
+      const image = Buffer.from(upload.base64, 'base64')
+      const extension = journalImageExtension(image)
+      if (!extension || image.length > journalImageLimit) throw new Error('Journal images must be JPEG, PNG or WebP and no larger than 2 MB.')
+      const article = document.articles?.find(entry => entry.slug === upload.slug)
+      if (!article) throw new Error('Choose an article for the uploaded image.')
+      const imagePath = 'journal-images/' + digest(image) + '.' + extension
+      article.image = { path: imagePath, alt: upload.alt }
+      updated.set(imagePath, image)
+    }
     content[name] = document
     const errors = validateContent(content)
     if (errors.length) throw new Error(errors.slice(0, 6).join('\n'))
+    for (const { image } of content.journal.articles) {
+      if (image && !files.has(image.path) && !updated.has(image.path)) throw new Error('Upload the image before attaching it to an article.')
+    }
     const bytes = Buffer.from(JSON.stringify(document, null, 2) + '\n')
-    const updated = new Map([[relative, bytes]])
+    updated.set(relative, bytes)
     await writeBundle(config.checkout, updated)
     let snapshotUpdated = false
     try {
@@ -113,7 +144,7 @@ export async function saveContentDocument(name, document, revision, config = con
     } catch {
       // The source save already succeeded. The snapshot can be regenerated.
     }
-    return { revision: digest(bytes), snapshotUpdated }
+    return { revision: digest(bytes), snapshotUpdated, ...(upload ? { document } : {}) }
   })
 }
 async function checkout(config) {

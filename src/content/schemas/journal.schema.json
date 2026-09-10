@@ -57,6 +57,15 @@
             "type": "integer",
             "minimum": 1
           },
+          "image": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "alt"],
+            "properties": {
+              "path": { "type": "string", "pattern": "^journal-images/[0-9a-f]{64}\\.(jpg|png|webp)$" },
+              "alt": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" }
+            }
+          },
           "artStyle": {
             "type": "string",
             "minLength": 1,

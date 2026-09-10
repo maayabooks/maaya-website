@@ -24,7 +24,7 @@ export function FeaturedJournal() {
     <div className="journal-index-layout">
       <article className="journal-editorial">
         <div className="journal-editorial-art">
-          <img className="story-photo" src={publicPath('/margin-journal-desk.webp')} width="1200" height="800" alt="A pencil-marked notebook and fountain pen on a reader’s table" loading="lazy" />
+          <img className="story-photo" src={publicPath('/' + (article?.image?.path ?? 'margin-journal-desk.webp'))} width="1200" height="800" alt={article?.image?.alt ?? 'A pencil-marked notebook and fountain pen on a reader’s table'} loading="lazy" />
         </div>
         <div className="journal-editorial-copy">
           <p className="journal-editorial-kicker">{journal.eyebrow}{article && <span> · {article.time}</span>}</p>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { homeCategories } from '../home-categories'
 import { field, reorder, slugPattern, type Catalogue } from './types'
+import { StudioForm, useStudioDrafts } from './StudioForm'
 import styles from './Studio.module.css'
 
 const coverStyles = ['creative', 'coffee', 'disquiet', 'sweetgrass', 'architecture', 'small']
@@ -11,13 +12,14 @@ export function studioGenres(catalogue: Catalogue) {
   return [...catalogue.genres, ...academic.filter(({ id }) => !catalogue.genres.some(genre => genre.id === id)).map(({ id, label }) => ({ id, label }))]
 }
 
-export function BooksWorkspace({ catalogue, save }: { catalogue: Catalogue; save: (catalogue: Catalogue) => Promise<boolean> }) {
+export function BooksWorkspace({ catalogue, save }: { catalogue: Catalogue; save: (update: Catalogue | ((current: Catalogue) => Catalogue)) => Promise<boolean> }) {
+  const { guard, has } = useStudioDrafts()
   const genres = studioGenres(catalogue)
   const [activeId, setActiveId] = useState(genres[0].id)
   const [newBookSection, setNewBookSection] = useState('')
+  const [formVersion, setFormVersion] = useState(0)
   const active = genres.find(genre => genre.id === activeId) ?? genres[0]
   const books = catalogue.books.filter(book => book.genreId === active.id)
-  const nextId = Math.max(0, ...catalogue.books.map(book => book.id)) + 1
   const manage = (...ids: string[]) => [...new Set([...(catalogue.managedSectionIds ?? []), ...ids])]
 
   function moveBook(book: Book, offset: number) {
@@ -28,22 +30,27 @@ export function BooksWorkspace({ catalogue, save }: { catalogue: Catalogue; save
   return <div className={styles.columns}>
     <section className={styles.panel}>
       <h2>Add a book</h2>
-      <form onSubmit={async event => {
-        event.preventDefault()
-        const form = event.currentTarget
-        const data = new FormData(form)
-        const genreId = newBookSection === ':new' ? field(data, 'newId') : field(data, 'genre')
-        const nextGenres = newBookSection === ':new' ? [...genres, { id: genreId, label: field(data, 'newLabel') }] : genres
+      <StudioForm key={formVersion} id="add-book" save={async data => {
+        const newSection = field(data, 'genre') === ':new'
+        const genreId = newSection ? field(data, 'newId') : field(data, 'genre')
         const book = {
-          id: nextId, genreId, title: field(data, 'title'), author: field(data, 'author'),
+          genreId, title: field(data, 'title'), author: field(data, 'author'),
           year: field(data, 'year'), description: field(data, 'description'), note: field(data, 'note'),
           languageIds: data.getAll('languages').map(String), cover: { style: field(data, 'style'), footer: field(data, 'footer') },
         }
-        if (await save({ ...catalogue, genres: nextGenres, managedSectionIds: manage(genreId), books: [...catalogue.books, book] })) {
-          form.reset()
-          setActiveId(genreId)
+        const saved = await save(current => {
+          const currentGenres = studioGenres(current)
+          const nextGenres = newSection ? [...currentGenres, { id: genreId, label: field(data, 'newLabel') }] : currentGenres
+          const id = Math.max(0, ...current.books.map(entry => entry.id)) + 1
+          const managedSectionIds = [...new Set([...(current.managedSectionIds ?? []), genreId])]
+          return { ...current, genres: nextGenres, managedSectionIds, books: [...current.books, { ...book, id }] }
+        })
+        if (saved) {
+          setFormVersion(version => version + 1)
+          if (!has('rename-section')) setActiveId(genreId)
           setNewBookSection('')
         }
+        return saved
       }}>
         <label>Title<input name="title" required /></label>
         <label>Author<input name="author" required /></label>
@@ -65,17 +72,19 @@ export function BooksWorkspace({ catalogue, save }: { catalogue: Catalogue; save
         <label>Cover design<select name="style">{coverStyles.map(style => <option key={style}>{style}</option>)}</select></label>
         <label>Cover footer<input name="footer" required /></label>
         <button type="submit">Add book</button>
-      </form>
+      </StudioForm>
     </section>
     <section className={styles.panel}>
       <h2>Organize the catalogue</h2>
-      <label>Section<select value={active.id} onChange={event => setActiveId(event.target.value)}>
+      <label>Section<select value={active.id} onChange={event => {
+        const id = event.target.value
+        guard(() => setActiveId(id), 'rename-section')
+      }}>
         {genres.map(genre => <option key={genre.id} value={genre.id}>{genre.label}</option>)}
       </select></label>
-      <form key={active.id} onSubmit={event => {
-        event.preventDefault()
-        const label = field(new FormData(event.currentTarget), 'label')
-        void save({ ...catalogue, genres: genres.map(genre => genre.id === active.id ? { ...genre, label } : genre) })
+      <StudioForm key={active.id} id="rename-section" save={data => {
+        const label = field(data, 'label')
+        return save(current => ({ ...current, genres: studioGenres(current).map(genre => genre.id === active.id ? { ...genre, label } : genre) }))
       }}>
         <label>Section name<input name="label" defaultValue={active.label} required /></label>
         <div className={styles.actions}>
@@ -83,7 +92,7 @@ export function BooksWorkspace({ catalogue, save }: { catalogue: Catalogue; save
           <button type="button" disabled={genres.indexOf(active) === 0} onClick={() => void save({ ...catalogue, genres: reorder(genres, genres.indexOf(active), genres.indexOf(active) - 1) })}>Move section up</button>
           <button type="button" disabled={genres.indexOf(active) === genres.length - 1} onClick={() => void save({ ...catalogue, genres: reorder(genres, genres.indexOf(active), genres.indexOf(active) + 1) })}>Move section down</button>
         </div>
-      </form>
+      </StudioForm>
       {books.length ? <ol className={styles.list}>{books.map((book, index) => <li key={book.id}>
         <strong>{book.title}</strong> <span>{book.author}</span>
         <div className={styles.actions}>

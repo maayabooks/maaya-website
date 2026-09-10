@@ -3,7 +3,7 @@
 - Website: https://github.com/Stephenpaul-03/maaya-website — local `website/`.
 - Content: https://github.com/Stephenpaul-03/maaya-content — local sibling `content/`.
 
-`CONTENT_REPO_DIR=../content` in `website/.env` points at the real content repository. Its editable JSON is in `content/content/*.json`; its covers and manifest are in `content/book-covers/`. Schemas stay in the website repository. The website generates ignored build snapshots in `.cache/content/` and `public/book-covers/`.
+`CONTENT_REPO_DIR=../content` in `website/.env` points at the real content repository. Its editable JSON is in `content/content/*.json`, the cover cache is in `content/book-covers/`, and uploaded article images are in `content/journal-images/`. Schemas stay in the website repository. A build copies the content into `.cache/content/`, `public/book-covers/`, and `public/journal-images/`.
 
 Edit JSON in the sibling content repository. From `website/`, run `npm run content:prepare` to validate the changes and refresh the website snapshot.
 

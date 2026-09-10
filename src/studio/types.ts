@@ -2,9 +2,11 @@ import type catalog from '../../.cache/content/catalog.json'
 import type home from '../../.cache/content/home.json'
 import type journal from '../../.cache/content/journal.json'
 import type { SceneSettings } from '../home-scenes'
+import type { JournalArticle } from '../editorial'
 
 export type Catalogue = typeof catalog & { managedSectionIds?: string[] }
-export type Journal = typeof journal
+export type Journal = Omit<typeof journal, 'articles'> & { articles: JournalArticle[] }
+export type JournalUpload = { slug: string; base64: string; alt: string }
 export type Homepage = Omit<typeof home, 'scenes'> & { scenes?: SceneSettings }
 export type Documents = { catalog: Catalogue; journal: Journal; home: Homepage }
 export type StudioContent = { [Key in keyof Documents]: { document: Documents[Key]; revision: string } }
