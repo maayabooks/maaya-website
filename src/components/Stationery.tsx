@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowRight, ArrowUpRight, ArrowUp, Package, Pencil, Paperclip, Scissors, Menu, X, Check, CornerDownRight, MapPin, Clock, Phone, Mail, MessageCircle } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, ArrowUp, Package, Pencil, Paperclip, Scissors, Menu, Moon, Sun, X, Check, CornerDownRight, MapPin, Clock, Phone, Mail, MessageCircle } from 'lucide-react'
 import { MotionConfig, useReducedMotion } from 'motion/react'
 import { SiteLink as Link } from './SiteLink'
 import { stationery as copy } from '../content'
@@ -16,16 +16,24 @@ function Reveal({ children, className = '' }: { children: ReactNode; className?:
 }
 export function Stationery() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [theme, setTheme] = useState<'light' | 'dark' | null>(null)
   const reduced = useReducedMotion()
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
     document.title = copy.metadata.title
     const meta = document.querySelector('meta[name="theme-color"]')
     const previous = meta?.getAttribute('content')
-    meta?.setAttribute('content', '#183bdb')
+    try { setTheme(localStorage.getItem('maaya-stationery-theme') === 'dark' ? 'dark' : 'light') }
+    catch { setTheme('light') }
     window.scrollTo({ top: 0, behavior: 'instant' })
     return () => { if (previous) meta?.setAttribute('content', previous) }
   }, [])
+  useLayoutEffect(() => {
+    if (!theme) return
+    document.documentElement.dataset.stationeryTheme = theme
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#191b23' : '#183bdb')
+    try { localStorage.setItem('maaya-stationery-theme', theme) } catch { /* The current page still uses the chosen theme. */ }
+  }, [theme])
   useLayoutEffect(() => {
     if (root.current && !reduced) return observeScrollReveals(root.current, {
       targets: '.stationery-hero-copy, .supply-art, .stationery-reveal, .supply-category, .stationery-product-card, .stationery-use-cases > article, .stationery-shop-details > div, .stationery-shop-map, .stationery-footer-top > *, .stationery-footer-bottom',
@@ -35,7 +43,14 @@ export function Stationery() {
   const logo = <><span className="stationery-logo-mark" aria-hidden="true">m<span>↗</span></span><span>{copy.brand.name}<small>{copy.brand.descriptor}</small></span></>
   return <MotionConfig reducedMotion="user"><div className="stationery-site" id="stationery-top" ref={root}>
     <Link className="skip-link" href="#stationery-main">Skip to content</Link>
-    <header className="stationery-header"><Link className="stationery-logo" href="/stationery" aria-label={copy.brand.homeLabel}>{logo}</Link><nav className="stationery-desktop-nav" aria-label="Stationery navigation">{links.map(link => <a key={link.href} href={link.href}>{link.label}</a>)}</nav><Link href="/" className="stationery-bookshop-link">{copy.nav.books}<ArrowUpRight size={16} /></Link><button className="stationery-menu-toggle" aria-label={menuOpen ? 'Close stationery menu' : 'Open stationery menu'} aria-expanded={menuOpen} aria-controls="stationery-mobile-nav" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>
+    <header className="stationery-header"><Link className="stationery-logo" href="/stationery" aria-label={copy.brand.homeLabel}>{logo}</Link><nav className="stationery-desktop-nav" aria-label="Stationery navigation">{links.map(link => <a key={link.href} href={link.href}>{link.label}</a>)}</nav>
+      <div className="stationery-header-actions">
+        <Link href="/" className="stationery-bookshop-link">{copy.nav.books}<ArrowUpRight size={16} aria-hidden="true" /></Link>
+        <button type="button" className="stationery-theme-toggle" aria-label={theme === 'dark' ? 'Switch stationery to light mode' : 'Switch stationery to dark mode'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+          {theme === 'dark' ? <Sun size={20} aria-hidden="true" /> : <Moon size={20} aria-hidden="true" />}
+        </button>
+        <button type="button" className="stationery-menu-toggle" aria-label={menuOpen ? 'Close stationery menu' : 'Open stationery menu'} aria-expanded={menuOpen} aria-controls="stationery-mobile-nav" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>
+      </div>
       {menuOpen && <nav className="stationery-mobile-nav" id="stationery-mobile-nav" aria-label="Stationery mobile navigation" onKeyDown={event => { if (event.key === 'Escape') { setMenuOpen(false); root.current?.querySelector<HTMLButtonElement>('.stationery-menu-toggle')?.focus() } }}>{links.map(link => <a key={link.href} href={link.href} onClick={() => setMenuOpen(false)}>{link.label}<ArrowRight size={18} /></a>)}<Link href="/">{copy.nav.books}<ArrowUpRight size={18} /></Link></nav>}
     </header>
     <main className="stationery-main" id="stationery-main" tabIndex={-1}>

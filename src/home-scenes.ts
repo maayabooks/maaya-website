@@ -1,4 +1,5 @@
 import { homeCategories, type HomeCategoryId } from './home-categories'
+import type { StorefrontPalette } from './lib/storefront-accent'
 
 export type SceneCopy = { title: string; description: string; action?: string; artwork?: HomeCategoryId }
 export type SceneSettings = { featured: readonly string[]; copy: Record<string, SceneCopy> }
@@ -34,7 +35,7 @@ const scenes = {
     title: 'Ready for exam day.',
     description: 'Browse preparation guides, previous-year papers and practice sets for your exam.',
   },
-} satisfies Record<HomeCategoryId, { palette: string; image: string; alt: string; title: string; description: string }>
+} satisfies Record<HomeCategoryId, { palette: StorefrontPalette; image: string; alt: string; title: string; description: string }>
 
 export const homeScenes = homeCategories.map(category => ({ ...category, ...scenes[category.id] }))
 export type HomeScene = Omit<(typeof homeScenes)[number], 'id' | 'label' | 'action'> & { id: string; label: string; action: string }

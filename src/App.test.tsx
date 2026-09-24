@@ -26,6 +26,9 @@ import shopDetails from '../.cache/content/shop.json'
 
 beforeEach(() => {
   localStorage.clear()
+  sessionStorage.clear()
+  delete document.documentElement.dataset.storefrontPalette
+  delete document.documentElement.dataset.stationeryTheme
   window.location.hash = '/'
   Object.defineProperty(window, 'matchMedia', { writable: true, value: vi.fn().mockImplementation((query: string) => ({ matches: query.includes('reduced-motion'), media: query, addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn() })) })
   window.scrollTo = vi.fn()
@@ -42,6 +45,30 @@ async function openRoute(path: string) {
   await waitFor(() => expect(document.querySelector('#page-content[inert]')).toBeNull())
 }
 describe('bookshop journeys', () => {
+  it('keeps the stationery theme preference separate from the bookstore', async () => {
+    localStorage.setItem('dog-ear-theme', JSON.stringify('light'))
+    const view = render(<RealApp route="/stationery" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Switch stationery to dark mode' }))
+    await waitFor(() => expect(document.documentElement.dataset.stationeryTheme).toBe('dark'))
+    expect(localStorage.getItem('dog-ear-theme')).toBe('"light"')
+    view.unmount()
+    render(<RealApp route="/stationery" />)
+    expect(await screen.findByRole('button', { name: 'Switch stationery to light mode' })).toBeTruthy()
+  })
+
+  it('keeps the active hero accent when moving through bookstore pages', async () => {
+    const view = render(<RealApp route="/" />)
+    const scenes = within(screen.getByRole('region', { name: 'Bookshop scenes' }))
+    fireEvent.click(within(scenes.getByRole('group', { name: 'Featured scenes' })).getByRole('button', { name: 'Nature' }))
+    await waitFor(() => expect(document.documentElement.dataset.storefrontPalette).toBe('forest'))
+    expect(sessionStorage.getItem('margin-storefront-palette')).toBe('forest')
+
+    view.rerender(<RealApp route="/collection" />)
+    await waitFor(() => expect(document.querySelector('.scene-hero')).toBeNull())
+    view.rerender(<RealApp route="/journal" />)
+    view.rerender(<RealApp route="/about" />)
+    expect(document.documentElement.dataset.storefrontPalette).toBe('forest')
+  })
   it('connects configured stationery shop details to working contact and map links', () => {
     const data = { ...stationery.shop, address: 'Test Shop\nChennai', hours: 'Mon–Sat · 10 am–7 pm', phone: '+91 98765 43210', email: 'shop@example.com', whatsapp: '919876543210', directionsUrl: 'https://www.google.com/maps?q=Chennai', mapEmbedUrl: 'https://www.google.com/maps?q=Chennai&output=embed' }
     render(<StationeryShopDetails data={data} />)
@@ -233,6 +260,15 @@ describe('bookshop journeys', () => {
       fireEvent.click(within(menu).getByRole('link', { name: new RegExp(category.label) }))
       const section = document.getElementById(`category-${category.id}`)!
       expect(section.querySelectorAll('.book-card')).toHaveLength(category.books.length)
+      if (category.id === 'fiction') {
+        const firstBook = category.books[0]
+        const card = section.querySelector<HTMLElement>('.book-card')!
+        const actions = within(card.querySelector<HTMLElement>('.catalogue-book-actions')!)
+        expect(actions.getByRole('button', { name: 'Add to cart: ' + firstBook.title })).toBeTruthy()
+        expect(actions.getByRole('link', { name: `Enquire about ${firstBook.title} on WhatsApp` }).getAttribute('href')).toMatch(/^https:\/\/wa\.me\//)
+        expect(actions.getByRole('link', { name: `Enquire about ${firstBook.title} by email` }).getAttribute('href')).toMatch(/^mailto:/)
+        expect(card.querySelector('.book-meta, .book-language')).toBeNull()
+      }
       if (category.id === 'school-guides' || category.id === 'exam-prep') {
         expect(category.books).toHaveLength(5)
         expect(section.querySelectorAll('.publisher-catalogue-cover')).toHaveLength(5)
@@ -283,7 +319,7 @@ describe('bookshop journeys', () => {
     offset = 3000
     fireEvent.scroll(window)
     await waitFor(() => expect(screen.getByRole('heading', { level: 2 }).textContent).toContain('Nature'))
-    expect((screen.getByRole('combobox', { name: 'Choose a category' }) as HTMLSelectElement).value).toBe('nature')
+    expect(screen.getByRole('button', { name: 'Choose a category, current category Nature' })).toBeTruthy()
     offset = 8000
     fireEvent.scroll(window)
     await waitFor(() => expect(screen.getByRole('heading', { level: 2 }).textContent).toContain('Science'))
@@ -291,7 +327,7 @@ describe('bookshop journeys', () => {
     expect(HTMLElement.prototype.scrollIntoView).not.toHaveBeenCalled()
   })
 
-  it('shows shop details and services directly above the footer', () => {
+  it('shows shop contacts directly above the footer without the service cards', () => {
     render(<App />)
     const page = document.getElementById('page-content')!
     const sections = [...page.children].map(element => element.className)
@@ -303,15 +339,32 @@ describe('bookshop journeys', () => {
     expect(document.querySelector('.closing, .manifesto')).toBeNull()
     expect(page.style.opacity).toBe('1')
     const shop = within(document.querySelector<HTMLElement>('.shop-info')!)
-    expect(shop.getByRole('heading', { name: 'Courier delivery' })).toBeTruthy()
-    expect(shop.getByRole('heading', { name: 'Coupons and offers' })).toBeTruthy()
+    expect(shop.queryByRole('heading', { name: 'Courier delivery' })).toBeNull()
+    expect(shop.queryByRole('heading', { name: 'Coupons and offers' })).toBeNull()
     expect(shop.queryByText(/demo shop details/i)).toBeNull()
     const directions = shop.getByRole('link', { name: 'Open in Maps' }) as HTMLAnchorElement
     expect(new URL(directions.href).searchParams.get('query')).toBe(shopDetails.visit.coordinates)
+    expect(directions.className).toBe('shop-map-art')
+    expect(directions.querySelector('.shop-map-button')?.textContent).toBe('Open in Maps')
     expect(shop.getByRole('link', { name: shopDetails.contact.phone }).getAttribute('href')).toBe('tel:+910000000000')
     expect(shop.getByRole('link', { name: shopDetails.contact.email })).toBeTruthy()
-    expect(shop.getByRole('link', { name: 'Instagram' })).toBeTruthy()
-    expect(shop.getByRole('link', { name: 'Ask about delivery' }).getAttribute('href')).toBe('#shop-contact')
+    expect(shop.getByRole('link', { name: 'Instagram' }).textContent).toBe('')
+    expect(document.querySelector('#shop-contact .shop-socials')).toBeTruthy()
+    expect(shop.queryByText(shopDetails.contact.socialTitle)).toBeNull()
+    expect(document.querySelector('.home-shop-heading h2')?.id).toBe('shop-info-title')
+    expect(within(document.querySelector<HTMLElement>('.home-shop-heading')!).getByRole('link').getAttribute('href')).toBe('/about')
+    expect(document.querySelectorAll('.home-visit-copy .shop-contact-links > a')).toHaveLength(2)
+    const directory = document.querySelector('.home-shop-location')!
+    expect(directory.children).toHaveLength(3)
+    expect(directory.children[1].nextElementSibling?.id).toBe('shop-contact')
+    expect(shop.getByRole('heading', { name: 'Address' })).toBeTruthy()
+    expect(shop.getByRole('heading', { name: 'Contact' })).toBeTruthy()
+    expect(document.querySelectorAll('.home-shop-detail-heading > svg + h3')).toHaveLength(3)
+    expect(document.querySelectorAll('#shop-contact .shop-contact-text-link > span + svg')).toHaveLength(2)
+    expect(directory.querySelector('.shop-hours strong')?.textContent).toBe('Monday–Saturday')
+    expect(directory.querySelector('.shop-hours span')?.textContent).toBe('10 am–8 pm')
+    expect(document.querySelector('.home-visit-copy')?.nextElementSibling?.className).toBe('shop-map-art')
+    expect(shop.queryByRole('link', { name: 'Ask about delivery' })).toBeNull()
     const footer = within(screen.getByRole('contentinfo'))
     expect(footer.getByText(/12 Example Lane/)).toBeTruthy()
     expect(footer.getByText(shopDetails.visit.hours[0])).toBeTruthy()
@@ -335,15 +388,17 @@ describe('bookshop journeys', () => {
     fireEvent.scroll(window)
     await waitFor(() => expect(screen.getByRole('heading', { level: 2 }).textContent).toContain('Geography'))
   })
-  it('keeps homepage layout attached to the outgoing page until its exit completes', async () => {
-    render(<App />)
+  it('completes the transition to Our Collection with visible content', async () => {
+    const view = render(<RealApp route="/" />)
     const outgoingPage = document.getElementById('page-content')!
     expect(outgoingPage.classList.contains('home-page')).toBe(true)
-    window.location.hash = '/collection'
-    fireEvent(window, new HashChangeEvent('hashchange'))
-    expect(outgoingPage.classList.contains('home-page')).toBe(true)
-    await waitFor(() => expect(document.getElementById('page-content')).not.toBe(outgoingPage))
-    expect(document.getElementById('page-content')!.classList.contains('home-page')).toBe(false)
+    view.rerender(<RealApp route="/collection" />)
+    await waitFor(() => {
+      expect(outgoingPage.isConnected).toBe(false)
+      expect(document.querySelector<HTMLElement>('#page-content')?.style.opacity).toBe('1')
+      expect(document.querySelector('.browse-heading')).toBeTruthy()
+    })
+    expect(screen.getByRole('link', { name: 'Our Collection', current: 'page' })).toBeTruthy()
   })
   it('defaults to dark mode and persists the chosen theme across remounts', async () => {
     const view = render(<App />)
@@ -354,10 +409,14 @@ describe('bookshop journeys', () => {
     view.unmount(); render(<App />)
     expect(screen.getByRole('button', { name: 'Switch to dark mode' })).toBeTruthy()
   })
-  it('changes category through the mobile menu and marks the active desktop choice', () => {
+  it('searches and changes category through the mobile picker and updates the desktop choice', async () => {
     render(<RealApp route="/collection" />)
-    fireEvent.change(screen.getByRole('combobox', { name: 'Choose a category' }), { target: { value: 'nature' } })
-    expect(screen.getByRole('heading', { level: 2, name: 'Nature' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Choose a category, current category/ }))
+    const picker = within(screen.getByRole('dialog', { name: 'Choose a category' }))
+    fireEvent.change(picker.getByRole('searchbox', { name: 'Search categories' }), { target: { value: 'nat' } })
+    expect(picker.queryByRole('button', { name: 'Fiction' })).toBeNull()
+    fireEvent.click(picker.getByRole('button', { name: 'Nature' }))
+    await screen.findByRole('heading', { level: 2, name: 'Nature' })
     const menu = screen.getByRole('navigation', { name: 'Book categories' })
     expect(within(menu).getByRole('link', { name: /Nature/ }).getAttribute('aria-current')).toBe('true')
     expect(screen.getByRole('link', { name: 'Braiding Sweetgrass' })).toBeTruthy()
@@ -366,9 +425,10 @@ describe('bookshop journeys', () => {
   it('keeps the cart in a drawer and restores saved titles from the same device', async () => {
     localStorage.setItem('dog-ear-shelf', '[1,2]')
     const view = render(<RealApp route="/" />)
-    for (const route of ['/', '/collection', '/about', '/book/2']) {
+    for (const route of ['/', '/collection', '/journal', '/about', '/book/2']) {
       view.rerender(<RealApp route={route} />)
       await waitFor(() => expect(document.querySelector('#page-content[inert]')).toBeNull())
+      expect(document.querySelector('#page-content')?.hasAttribute('data-sticky-header')).toBe(['/collection', '/journal', '/about'].includes(route))
       expect(screen.getByRole('link', { name: 'Search the catalogue' }).getAttribute('href')).toBe('/collection')
       const homeLink = within(screen.getByRole('navigation', { name: ui.accessibility.mainNavigation })).getByRole('link', { name: 'Home' })
       expect(homeLink.getAttribute('href')).toBe('/')
@@ -458,7 +518,7 @@ describe('bookshop journeys', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     view.rerender(<RealApp route="/book/2" />)
     expect((await screen.findByRole('link', { name: 'Ask about this book' })).getAttribute('href')).toBe(whatsapp.getAttribute('href'))
-    expect(screen.getByRole('link', { name: 'Back to browse books' }).getAttribute('href')).toBe('/collection#category-fiction')
+    expect(screen.getByRole('link', { name: 'Back to our collection' }).getAttribute('href')).toBe('/collection#category-fiction')
   })
 
   it('retires the bookshelf page', () => {

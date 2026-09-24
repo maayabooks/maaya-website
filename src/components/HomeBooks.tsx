@@ -14,12 +14,13 @@ import { SiteLink as Link } from './SiteLink'
 
 const relatedPicks: Partial<Record<string, number>> = { fiction: 62, travel: 20, nature: 10 }
 
-export function HomeBooks({ activeId, shelfCategories, onCategoryChange, onPreview, featuredBookIds = [], title = 'Bestsellers', catalogueLabel }: {
+export function HomeBooks({ activeId, shelfCategories, onCategoryChange, onPreview, featuredBookIds = [], eyebrow, title = 'Bestsellers', catalogueLabel }: {
   activeId: string
   shelfCategories: readonly { id: string; label: string }[]
   onCategoryChange: (id: string) => void
   onPreview: (book: Book | PublisherBook) => void
   featuredBookIds?: number[]
+  eyebrow?: string
   title?: string
   catalogueLabel: string
 }) {
@@ -59,7 +60,10 @@ export function HomeBooks({ activeId, shelfCategories, onCategoryChange, onPrevi
 
   return <section id="best-sellers" className="home-best-sellers home-section" aria-labelledby="best-sellers-title">
     <div className="home-section-heading">
-      <h2 id="best-sellers-title" tabIndex={-1}>{title === 'Best sellers' ? 'Bestsellers' : title}</h2>
+      <div>
+        {eyebrow && <div className="eyebrow">{eyebrow}</div>}
+        <h2 id="best-sellers-title" tabIndex={-1}>{title === 'Best sellers' ? 'Bestsellers' : title}</h2>
+      </div>
       <Link className="home-inline-link" href="/collection">{catalogueLabel}</Link>
     </div>
     <div className="best-seller-layout">

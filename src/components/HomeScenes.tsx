@@ -1,8 +1,9 @@
 import { ArrowDown, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
 import { useRouter } from 'next/router'
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent } from 'react'
 import { defaultSceneSettings, getHomeScenes, type SceneSettings } from '../home-scenes'
 import { site } from '../content'
+import { rememberStorefrontAccent } from '../lib/storefront-accent'
 import { SiteLink as Link } from './SiteLink'
 
 const rotationDelay = 11000
@@ -39,6 +40,8 @@ export function HomeScenes({ settings = defaultSceneSettings, categories, onBrow
   const canPlay = !reduceMotion && !away && visible
   const countingDown = canPlay && !paused
   const lastSyncedScene = useRef(active.id)
+
+  useLayoutEffect(() => { rememberStorefrontAccent(active.palette) }, [active.palette])
 
   useEffect(() => {
     // Leaving the hero preserves a shelf choice until the visitor returns.

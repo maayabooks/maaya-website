@@ -1,12 +1,13 @@
 import Router, { useRouter } from 'next/router'
 import { SiteLink as Link } from './components/SiteLink'
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import { AnimatePresence, motion, MotionConfig, useIsPresent, useReducedMotion } from 'motion/react'
-import { ArrowLeft, ArrowRight, Bookmark, BookOpen, Check, X, Moon, Sun, Menu, Feather, Copy, MessageCircle, Mail, Search, ShoppingCart } from 'lucide-react'
+import { memo, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { AnimatePresence, motion, MotionConfig, useIsPresent, useMotionValue, useReducedMotion, type MotionStyle, type MotionValue } from 'motion/react'
+import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, X, Moon, Sun, Menu, Copy, MessageCircle, Mail, Phone, Search, ShoppingCart } from 'lucide-react'
 import { books, findBook, type Book } from './books'
 import { Cover } from './Cover'
 import { TypewriterTitle } from './components/TypewriterTitle'
 import { FeaturedJournal } from './components/FeaturedJournal'
+import { JournalIndex } from './components/JournalIndex'
 import { categories, type BookCategory } from './categories'
 import { Stationery } from './components/Stationery'
 import { HomeBooks } from './components/HomeBooks'
@@ -34,13 +35,10 @@ const shelfBooks = new Map<ShelfBookId, ShelfBook>([...books, ...Object.values(h
 function Lines({ lines }: { lines: string[] }) {
   return <>{lines.map((line, index) => <span key={index}>{index > 0 && <br />}{line}</span>)}</>
 }
-function Page({ children, homePage }: { children: ReactNode; homePage: boolean }) {
+function Page({ children, homePage, stickyHeader, collectionOpacity }: { children: ReactNode; homePage: boolean; stickyHeader: boolean; collectionOpacity?: MotionValue<number> }) {
   const pageRef = useRef<HTMLDivElement>(null)
   const present = useIsPresent()
   const reduced = useReducedMotion()
-  useLayoutEffect(() => {
-    if (!reduced && pageRef.current) return observeScrollReveals(pageRef.current)
-  }, [reduced])
   useLayoutEffect(() => {
     const anchor = window.location.hash.slice(1)
     const target = anchor ? document.getElementById(anchor) : null
@@ -51,10 +49,27 @@ function Page({ children, homePage }: { children: ReactNode; homePage: boolean }
     }
     pageRef.current?.focus({ preventScroll: true })
   }, [])
-  return <motion.div ref={pageRef} id="page-content" className={homePage ? 'home-page' : undefined} tabIndex={-1} inert={!present} initial={homePage || reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduced ? 0 : .28, ease: 'easeInOut' }}>{children}</motion.div>
+  useLayoutEffect(() => {
+    if (!reduced && pageRef.current) return observeScrollReveals(pageRef.current, { keepVisible: Boolean(collectionOpacity) })
+  }, [collectionOpacity, reduced])
+  return <motion.div
+    ref={pageRef}
+    id="page-content"
+    className={homePage ? 'home-page' : undefined}
+    data-sticky-header={stickyHeader ? '' : undefined}
+    tabIndex={-1}
+    inert={!present}
+    initial={homePage || reduced ? false : { opacity: 0 }}
+    animate={{ opacity: 1 }}
+    exit={{ opacity: 0 }}
+    transition={{ duration: reduced ? 0 : .28, ease: 'easeInOut' }}
+    onUpdate={collectionOpacity ? ({ opacity }) => {
+      if (typeof opacity === 'number') collectionOpacity.set(opacity)
+    } : undefined}
+  >{children}</motion.div>
 }
-function PageHeading({ label, title, text }: { label: string; title: string; text: string }) {
-  return <div className="page-heading"><div className="eyebrow">{label}</div><h1>{title}</h1><p>{text}</p></div>
+function PageHeading({ label, title, text }: { label: string; title: string; text?: string }) {
+  return <div className="page-heading"><div className="eyebrow">{label}</div><h1>{title}</h1>{text && <p>{text}</p>}</div>
 }
 function Overlay({ children, title, close, bookPreview = false, drawer = false }: {
   children: ReactNode; title: string; close: () => void; bookPreview?: boolean; drawer?: boolean
@@ -66,6 +81,7 @@ function Overlay({ children, title, close, bookPreview = false, drawer = false }
     const previous = document.activeElement as HTMLElement
     const element = ref.current
     element?.showModal()
+    element?.querySelector<HTMLElement>('[data-dialog-initial-focus]')?.focus()
     return () => { element?.close(); if (previous?.isConnected) previous.focus({ preventScroll: true }) }
   }, [])
   const dialogClass = 'animated-dialog' + (bookPreview ? ' book-preview-dialog' : '') + (drawer ? ' bookshelf-drawer' : '') + (present ? '' : ' leaving')
@@ -100,7 +116,7 @@ function Overlay({ children, title, close, bookPreview = false, drawer = false }
 }
 const sceneSettings = (home as { scenes?: SceneSettings }).scenes
 const homepageScenes = getHomeScenes(sceneSettings, categories)
-const collection: { title: string; linkLabel: string; featuredBookIds?: number[] } = home.collection
+const collection: { title: string; eyebrow?: string; linkLabel: string; featuredBookIds?: number[] } = home.collection
 
 function BookstoreApp({ route = '/' }: { route?: string }) {
   const router = useRouter()
@@ -108,6 +124,12 @@ function BookstoreApp({ route = '/' }: { route?: string }) {
     if (window.location.hash.startsWith('#/')) void router.replace(window.location.hash.slice(1))
   }, [router])
   const reduced = useReducedMotion()
+  const collectionOpacity = useMotionValue(1)
+  const previousRoute = useRef(route)
+  useLayoutEffect(() => {
+    if (route === '/collection' && previousRoute.current !== '/collection') collectionOpacity.set(reduced ? 1 : 0)
+    previousRoute.current = route
+  }, [route, reduced, collectionOpacity])
   const [theme, setTheme] = useState<'light' | 'dark'>('dark')
   const [saved, setSaved] = useState<ShelfBookId[]>([])
   const [bookshelfOpen, setBookshelfOpen] = useState(false)
@@ -171,25 +193,30 @@ function BookstoreApp({ route = '/' }: { route?: string }) {
   if (route === '/') content = <>
     <HomeScenes settings={sceneSettings} categories={categories} onBrowse={browseBestsellers} onShelfSync={setShelfCategory} />
     <ShopContents />
-    <HomeBooks activeId={shelfCategory} shelfCategories={homepageScenes} onCategoryChange={setShelfCategory} onPreview={book => setPreview({ book, fromShelf: true })} featuredBookIds={collection.featuredBookIds} title={collection.title} catalogueLabel={collection.linkLabel} />
+    <HomeBooks activeId={shelfCategory} shelfCategories={homepageScenes} onCategoryChange={setShelfCategory} onPreview={book => setPreview({ book, fromShelf: true })} featuredBookIds={collection.featuredBookIds} eyebrow={collection.eyebrow} title={collection.title} catalogueLabel={collection.linkLabel} />
     <FeaturedJournal />
-    <ShopInfo showOfferEnquiries />
+    <ShopInfo homeLayout />
   </>
   else if (route === '/collection') content = <BrowseBooks onPreview={setSelected} />
-  else if (route === '/journal') content = <><PageHeading {...pages.journal} /><div className="journal-grid">{articles.map((a, i) => <Link className={`journal-card journal-${i % 3}`} key={a.slug} href={`/journal/${a.slug}`}>{a.image ? <img className="journal-card-photo" src={publicPath('/' + a.image.path)} alt={a.image.alt} loading="lazy" /> : <div className="journal-art" aria-hidden="true">{a.artStyle === 'book' ? <BookOpen /> : a.artStyle === 'bookmark' ? <Bookmark /> : <Feather />}<span>{String(i + 1).padStart(2, '0')}</span></div>}<div className="eyebrow">{a.category}<span className="read-time">{a.time}</span></div><h2>{a.title}</h2><p>{a.intro}</p><span className="text-button">{ui.journal.read}<ArrowRight size={16} /></span></Link>)}</div></>
+  else if (route === '/journal') content = <><PageHeading label={pages.journal.label} title={pages.journal.title} /><JournalIndex /></>
   else if (article) content = <article className="article-page"><Link className="back-button" href="/journal"><ArrowLeft size={15} />{ui.journal.back}</Link><PageHeading label={`${article.category} · ${article.time}`} title={article.title} text={article.intro} /><div className="article-byline"><span className="author-monogram">{site.brand.monogram}</span><span>{withBrand(ui.journal.byline)}<br /><small>{ui.journal.bylineNote}</small></span></div>{article.image && <img className="journal-article-photo" src={publicPath('/' + article.image.path)} alt={article.image.alt} />}<div className="article-body">{article.paragraphs.map((p, index) => <p key={index}>{p}</p>)}<span className="article-end" aria-hidden="true">✳</span></div><div className="article-companion"><div><div className="eyebrow">{ui.journal.companionLabel}</div><h3>{findBook(article.book).title}</h3><Link className="text-button" href={`/book/${article.book}`}>{ui.journal.companionLink}<ArrowRight size={16} /></Link></div><Cover book={findBook(article.book)} /></div></article>
   else if (route === '/about') content = <><PageHeading {...pages.about} /><div className="story-layout"><div className="story-art"><span>{site.brand.name}</span><BookOpen strokeWidth={.7} /><em><Lines lines={about.illustrationLines} /></em></div><div className="story-copy"><h2><Lines lines={about.story.title} /></h2>{about.story.paragraphs.map((p, index) => <p key={index}>{withBrand(p)}</p>)}<Link className="text-button" href="/collection">{about.story.linkLabel}<ArrowRight size={16} /></Link></div></div><ShopChapters /><div className="values-grid">{about.values.map(value => <div key={value.id}><span className="eyebrow">{value.id}</span><h3>{value.title}</h3><p>{value.text}</p></div>)}</div><ShopInfo detailed /><section className="faq"><div><div className="eyebrow">{about.faq.eyebrow}</div><h2>{about.faq.title}</h2></div><div>{about.faq.items.map(({ question, answer }) => <details key={question}><summary>{question}<span>+</span></summary><p>{withBrand(answer)}</p></details>)}</div></section></>
   else if (book) content = <><Link className="back-button" href={`/collection#category-${book.genreId}`}><ArrowLeft size={15} />{ui.book.back}</Link><section className="full-book"><div className={`full-book-art stage-${book.style}`}><Cover book={book} /><span>{ui.book.artCaption}</span></div><div className="full-book-copy"><div className="eyebrow">{book.genre} · {book.year}</div><h1 lang={book.primaryLanguage.id} dir={book.primaryLanguage.direction}>{book.title}</h1><p className="full-author">{format(ui.common.byAuthor, { author: book.author })}</p><p>{book.description}</p><blockquote>{book.note}</blockquote><BookPrice bookId={book.id} /><BookInquiry book={book} /><button className="text-button" onClick={async () => { try { await navigator.clipboard.writeText(window.location.href); setToast(ui.feedback.linkCopied) } catch { setToast(ui.feedback.copyFallback) } }}><Copy size={15} />{ui.book.share}</button><dl className="book-facts"><div><dt>{ui.book.facts.author}</dt><dd>{book.author}</dd></div><div><dt>{ui.book.facts.published}</dt><dd>{book.year}</dd></div><div><dt>{ui.book.facts.genre}</dt><dd>{book.genre}</dd></div><div><dt>{ui.book.facts.language}</dt><dd>{book.languageLabel}</dd></div></dl><p className="edition-note">{withBrand(ui.book.editionNote)}</p></div></section><section className="related"><div className="eyebrow">{ui.book.relatedLabel}</div><h2>{ui.book.relatedTitle}</h2>{grid(books.filter(b => b.id !== book.id).slice(0, 3))}</section></>
   else content = <div className="empty-state"><BookOpen size={40} /><h1>{pages.notFound.title}</h1><p>{pages.notFound.text}</p><Link href="/collection" className="primary-button">{pages.notFound.linkLabel}<ArrowRight size={16} /></Link></div>
   return <BookshelfContext.Provider value={{ saved, add: addToCart, remove: removeFromCart }}><MotionConfig reducedMotion="user" transition={{ duration: reduced ? 0 : .24 }}>
     <Link className="skip-link" href="#page-content" onClick={e => { e.preventDefault(); document.getElementById('page-content')?.focus() }}>{ui.accessibility.skipContent}</Link>
-    <header className="header"><Link href="/" className="wordmark" aria-label={site.brand.homeLabel} onClick={scrollToHomeTop}>{site.brand.name}<span className="logo-fold" /></Link><nav aria-label={ui.accessibility.mainNavigation}>{headerNav.map(({ href, label }) => <Link key={href} href={href} aria-current={(href === '/' ? route === '/' : route.startsWith(href)) ? 'page' : undefined} onClick={href === '/' ? scrollToHomeTop : undefined}>{label}</Link>)}</nav><div className="header-actions">
+    <motion.header className="header" style={{ '--collection-opacity': collectionOpacity } as MotionStyle}>
+      <button className="icon-button mobile-menu-button" aria-label={ui.accessibility.openNavigation} aria-haspopup="dialog" onClick={() => setMenuOpen(true)}><Menu size={21} /></button>
+      <Link href="/" className="wordmark" aria-label={site.brand.homeLabel} onClick={scrollToHomeTop}>{site.brand.name}<span className="logo-fold" /></Link><nav aria-label={ui.accessibility.mainNavigation}>{headerNav.map(({ href, label }) => <Link key={href} href={href} aria-current={(href === '/' ? route === '/' : route.startsWith(href)) ? 'page' : undefined} onClick={href === '/' ? scrollToHomeTop : undefined}>{label}</Link>)}</nav><div className="header-actions">
+      <button type="button" className="bookshelf-trigger icon-button" aria-label={cartLabel} aria-haspopup="dialog" onClick={() => setBookshelfOpen(true)}><ShoppingCart size={19} aria-hidden="true" /><span className="bookshelf-trigger-label">Cart</span><span className="bookshelf-count" aria-hidden="true">{savedBooks.length}</span></button>
       <Link className="icon-button header-search" href="/collection" aria-label="Search the catalogue"><Search size={19} aria-hidden="true" /></Link>
       <button className="icon-button theme-toggle" aria-label={theme === 'light' ? ui.accessibility.switchToDark : ui.accessibility.switchToLight} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}><AnimatePresence mode="wait" initial={false}><motion.span key={theme} initial={{ opacity: 0, rotate: -60 }} animate={{ opacity: 1, rotate: 0 }} exit={{ opacity: 0, rotate: 60 }}>{theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}</motion.span></AnimatePresence></button>
-      <button type="button" className="bookshelf-trigger icon-button" aria-label={cartLabel} aria-haspopup="dialog" onClick={() => setBookshelfOpen(true)}><ShoppingCart size={19} aria-hidden="true" /><span className="bookshelf-trigger-label">Cart</span><span className="bookshelf-count" aria-hidden="true">{savedBooks.length}</span></button>
-      <button className="icon-button mobile-menu-button" aria-label={ui.accessibility.openNavigation} onClick={() => setMenuOpen(true)}><Menu size={21} /></button>
-    </div></header>
-    <main><AnimatePresence mode="wait" initial={false}><Page key={route} homePage={route === '/'}>{content}</Page></AnimatePresence></main>
+    </div></motion.header>
+    <main>
+      <AnimatePresence mode="wait" initial={false}>
+        <Page key={route} homePage={route === '/'} stickyHeader={route === '/collection' || route === '/about' || route === '/journal' || route.startsWith('/journal/')} collectionOpacity={route === '/collection' ? collectionOpacity : undefined}>{content}</Page>
+      </AnimatePresence>
+    </main>
     <footer className="expanded-footer"><div><Link href="/" className="wordmark">{site.brand.name}<span className="logo-fold" /></Link><p>{site.footer.tagline}</p></div><div className="footer-links">{nav.map(({ href, label }) => <Link key={href} href={href}>{label}</Link>)}</div><ShopFooterDetails /><div className="footer-bottom"><span>© {new Date().getFullYear()} {site.brand.name}</span><span>{site.footer.note}</span><button onClick={() => window.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' })}>{site.footer.backToTop}</button></div></footer>
     <AnimatePresence>
       {bookshelfOpen && <Overlay key="bookshelf" title="Cart" close={() => setBookshelfOpen(false)} drawer>
@@ -205,7 +232,7 @@ function BookstoreApp({ route = '/' }: { route?: string }) {
 }
 
 type BookActions = { onPreview: (book: Book | PublisherBook) => void }
-function BookGrid({ items, onPreview, categoryLabel }: BookActions & { items: (Book | PublisherBook)[]; categoryLabel?: string }) {
+const BookGrid = memo(function BookGrid({ items, onPreview, catalogueCard = false }: BookActions & { items: (Book | PublisherBook)[]; catalogueCard?: boolean }) {
   const reduced = useReducedMotion()
   return <div className="book-grid"><AnimatePresence mode="popLayout">{items.map((book, index) => {
     const publisherBook = 'coverFile' in book
@@ -214,26 +241,80 @@ function BookGrid({ items, onPreview, categoryLabel }: BookActions & { items: (B
         <button className="book-preview" onClick={() => onPreview(book)} aria-label={format(ui.accessibility.previewBook, { title: book.title })}>
           {publisherBook ? <PublisherCover book={book} className="publisher-catalogue-cover" /> : <Cover book={book} />}
         </button>
-        <span className="preview-hint">{ui.book.previewHint}<ArrowRight size={13} /></span>
-        <AddToCartButton book={book} compact />
+        {!catalogueCard && <>
+          <span className="preview-hint">{ui.book.previewHint}<ArrowRight size={13} /></span>
+          <AddToCartButton book={book} compact />
+        </>}
       </div>
-      <div className="book-meta"><span>{publisherBook ? categoryLabel : book.genre}</span><span>{String(index + 1).padStart(2, '0')}</span></div>
+      {!catalogueCard && <div className="book-meta"><span>{!publisherBook && book.genre}</span><span>{String(index + 1).padStart(2, '0')}</span></div>}
       {publisherBook
         ? <button type="button" className="book-title publisher-catalogue-title" aria-haspopup="dialog" onClick={() => onPreview(book)}>{book.title}</button>
         : <Link href={`/book/${book.id}`} className="book-title" lang={book.primaryLanguage.id} dir={book.primaryLanguage.direction}>{book.title}</Link>}
       <p className="author">{book.author}</p>
-      {!publisherBook && <><span className="book-language">{book.languageLabel}</span><p className="book-note">{book.note}</p></>}
+      {!publisherBook && <>
+        {!catalogueCard && <span className="book-language">{book.languageLabel}</span>}
+        <p className="book-note">{book.note}</p>
+      </>}
       <BookPrice bookId={book.id} />
+      {catalogueCard && <CatalogueBookActions book={book} />}
     </motion.article>
   })}</AnimatePresence></div>
+})
+
+function CatalogueBookActions({ book }: { book: Book | PublisherBook }) {
+  const { whatsapp, email } = buildShelfInquiryUrls(book)
+  return <div className="catalogue-book-actions">
+    <AddToCartButton book={book} />
+    {whatsapp && <Link className="catalogue-contact-button catalogue-whatsapp" href={whatsapp} target="_blank" rel="noopener noreferrer" aria-label={`Enquire about ${book.title} on WhatsApp`}>
+      <span className="catalogue-whatsapp-icon" aria-hidden="true"><MessageCircle size={18} /><Phone size={9} /></span>
+    </Link>}
+    {email && <Link className="catalogue-contact-button catalogue-email" href={email} aria-label={`Enquire about ${book.title} by email`}>
+      <Mail size={18} aria-hidden="true" />
+    </Link>}
+  </div>
 }
 function CategoryInquiryCard({ category }: { category: BookCategory }) {
   const contact = buildCategoryInquiryUrls(category.label)
-  return <article className="category-inquiry"><span className="category-inquiry-icon"><MessageCircle size={25} strokeWidth={1.3} /></span><div className="eyebrow">BEYOND THESE PICKS</div><h3>More {category.label.toLowerCase()}?</h3><p>These are just a few favourites. Tell us what you’re looking for and we’ll check our shelves for you.</p><div className="category-inquiry-actions">{contact.whatsapp && <Link className="primary-button" href={contact.whatsapp} target="_blank" rel="noopener noreferrer" aria-label={`Ask about ${category.label} on WhatsApp`}>Ask us on WhatsApp<ArrowRight size={16} /></Link>}{contact.email && <Link className="text-button" href={contact.email} aria-label={`Email about ${category.label}`}><Mail size={15} />Prefer email?</Link>}{!contact.whatsapp && !contact.email && <Link className="text-button" href="/about#shop-info">Visit or contact the shop<ArrowRight size={16} /></Link>}</div><small>We’ll confirm current availability and prices.</small></article>
+  return <article className="category-inquiry">
+    <div className="category-inquiry-copy">
+      <div className="eyebrow">BEYOND THESE PICKS</div>
+      <h3>More {category.label.toLowerCase()}?</h3>
+      <p>These are just a few favourites. Tell us what you’re looking for and we’ll check our shelves for you.</p>
+      <small>We’ll confirm current availability and prices.</small>
+    </div>
+    <div className="category-inquiry-actions">
+      {contact.whatsapp && <Link className="primary-button" href={contact.whatsapp} target="_blank" rel="noopener noreferrer" aria-label={`Ask about ${category.label} on WhatsApp`}><MessageCircle size={15} aria-hidden="true" />WhatsApp</Link>}
+      {contact.email && <Link className="catalogue-contact-button" href={contact.email} aria-label={`Email about ${category.label}`}><Mail size={15} aria-hidden="true" />Email</Link>}
+      {!contact.whatsapp && !contact.email && <Link className="catalogue-contact-button" href="/about#shop-info">Contact the shop</Link>}
+    </div>
+  </article>
+}
+
+function CategoryPicker({ activeId, choose, close }: { activeId: string; choose: (id: string) => void; close: () => void }) {
+  const [query, setQuery] = useState('')
+  const search = query.trim().toLocaleLowerCase()
+  const matches = categories.filter(category => category.label.toLocaleLowerCase().includes(search))
+  return <Overlay title="Choose a category" close={close}>
+    <div className="category-picker">
+      <h2>Choose a category</h2>
+      <label className="category-picker-search"><Search size={18} aria-hidden="true" />
+        <input type="search" value={query} onChange={event => setQuery(event.target.value)} data-dialog-initial-focus placeholder="Search categories" aria-label="Search categories" />
+      </label>
+      {matches.length ? <ul>{matches.map(category => <li key={category.id}>
+        <button type="button" aria-pressed={activeId === category.id} onClick={event => {
+          event.currentTarget.closest('dialog')?.close()
+          choose(category.id)
+        }}>
+          {category.label}{activeId === category.id && <Check size={16} aria-hidden="true" />}
+        </button>
+      </li>)}</ul> : <p role="status">No categories match that search.</p>}
+    </div>
+  </Overlay>
 }
 function BrowseBooks({ onPreview }: BookActions) {
   const reduced = useReducedMotion()
   const [activeId, setActiveId] = useState(categories[0].id)
+  const [categoryPickerOpen, setCategoryPickerOpen] = useState(false)
   const headingRef = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLElement>(null)
   const navigationTarget = useRef<string | null>(null)
@@ -321,9 +402,40 @@ function BrowseBooks({ onPreview }: BookActions) {
     }
   }
   return <div className="browse-page">
-    <header className="browse-heading"><div><div className="eyebrow">BROWSE BOOKS</div><h1>A little curiosity.<br /><em>A good beginning.</em></h1></div><div className="browse-heading-note"><BookOpen size={24} strokeWidth={1.2} /><p>Twenty corners of the bookshop. A few favourites in each. Keep scrolling, follow a curiosity, or ask us for a recommendation.</p><span className="browse-scroll-cue">SCROLL TO EXPLORE<ArrowRight size={14} /></span></div></header>
-    <div className="browse-layout"><aside className="browse-sidebar"><div className="browse-menu-heading"><span className="eyebrow">THE CATEGORIES</span><span>{categories.length}</span></div><nav ref={menuRef} className="category-menu" aria-label="Book categories">{categories.map((item, i) => <a href={`#category-${item.id}`} key={item.id} aria-current={activeId === item.id ? 'true' : undefined} onClick={event => { event.preventDefault(); choose(item.id) }}><span>{String(i + 1).padStart(2, '0')}</span><span>{item.label}</span><ArrowRight size={15} /></a>)}</nav><label className="mobile-category-menu">Choose a category<select value={activeId} onChange={event => choose(event.target.value)}>{categories.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label></aside>
-    <div className="browse-stream"><div className="browse-pinned-heading category-section-heading" ref={headingRef}><div><div className="eyebrow">{String(index + 1).padStart(2, '0')} / {categories.length} CATEGORIES</div><h2 id="active-category-title" aria-live="polite"><TypewriterTitle text={category.label} /></h2><p>{category.description}</p></div><span className="browse-selection-note">Follow your<br />curiosity.</span></div>{categories.map((item, i) => <section className="browse-category" id={`category-${item.id}`} aria-labelledby={`category-label-${item.id}`} key={item.id} ref={element => { if (element) sections.current.set(item.id, element); else sections.current.delete(item.id) }}><h3 className="category-section-marker" id={`category-label-${item.id}`}><span>{String(i + 1).padStart(2, '0')}</span>{item.label}<span>THE PICKS</span></h3><div className="browse-selection"><BookGrid items={item.books} onPreview={onPreview} categoryLabel={item.label} /><CategoryInquiryCard category={item} /></div></section>)}</div></div>
+    <header className="browse-heading"><div><div className="eyebrow">{pages.collection.label}</div><h1>A little curiosity.<br /><em>A good beginning.</em></h1></div><div className="browse-heading-note"><BookOpen size={24} strokeWidth={1.2} /><p>Twenty corners of the bookshop. A few favourites in each. Keep scrolling, follow a curiosity, or ask us for a recommendation.</p><span className="browse-scroll-cue">SCROLL TO EXPLORE<ArrowRight size={14} /></span></div></header>
+    <div className="browse-layout">
+      <aside className="browse-sidebar">
+        <div className="browse-menu-heading"><span className="eyebrow">THE CATEGORIES</span><span>{categories.length}</span></div>
+        <nav ref={menuRef} className="category-menu" aria-label="Book categories">
+          {categories.map((item, i) => <a href={`#category-${item.id}`} key={item.id} aria-current={activeId === item.id ? 'true' : undefined} onClick={event => { event.preventDefault(); choose(item.id) }}>
+            <span>{String(i + 1).padStart(2, '0')}</span><span>{item.label}</span><ArrowRight size={15} aria-hidden="true" />
+          </a>)}
+        </nav>
+      </aside>
+      <div className="browse-stream">
+        <div className="browse-pinned-heading category-section-heading" ref={headingRef}>
+          <div>
+            <div className="eyebrow">{String(index + 1).padStart(2, '0')} / {categories.length} CATEGORIES</div>
+            <h2 id="active-category-title" aria-live="polite"><TypewriterTitle text={category.label} /></h2>
+            <p>{category.description}</p>
+          </div>
+          <span className="browse-selection-note">Follow your<br />curiosity.</span>
+          <button type="button" className="mobile-category-menu" aria-label={`Choose a category, current category ${category.label}`}
+            aria-haspopup="dialog" aria-expanded={categoryPickerOpen} onClick={() => setCategoryPickerOpen(true)}>
+            <span>Choose a category</span><ChevronDown size={21} aria-hidden="true" />
+          </button>
+        </div>
+        {categories.map((item, i) => <section className="browse-category" id={`category-${item.id}`} aria-labelledby={`category-label-${item.id}`} key={item.id}
+          ref={element => { if (element) sections.current.set(item.id, element); else sections.current.delete(item.id) }}>
+          <h3 className="category-section-marker" id={`category-label-${item.id}`}><span>{String(i + 1).padStart(2, '0')}</span>{item.label}<span>THE PICKS</span></h3>
+          <div className="browse-selection"><BookGrid items={item.books} onPreview={onPreview} catalogueCard /><CategoryInquiryCard category={item} /></div>
+        </section>)}
+      </div>
+    </div>
+    {categoryPickerOpen && <CategoryPicker activeId={activeId} close={() => setCategoryPickerOpen(false)} choose={id => {
+      setCategoryPickerOpen(false)
+      choose(id)
+    }} />}
   </div>
 }
 function BookPreview({ book, fromShelf, onVisit }: { book: Book | PublisherBook; fromShelf: boolean; onVisit: (id: number) => void }) {

@@ -1,9 +1,10 @@
 import { Bookmark } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { pages } from '../content'
 
 const stops = [
   { id: 'best-sellers', label: 'Bestsellers' },
-  { id: 'shop-journal', label: 'Journal' },
+  { id: 'shop-journal', label: pages.journal.title },
   { id: 'shop-info', label: 'Visit' },
 ]
 
@@ -17,6 +18,17 @@ export function ShopContents() {
     const hero = document.getElementById('bookshop-scenes')
     if (!contents || !hero || !sections.length) return
     const shell = contents.closest<HTMLElement>('#root')
+    const bestsellers = sections[0]
+    const shelf = bestsellers.querySelector('.best-seller-layout')
+    const shelfHeading = bestsellers.querySelector('.home-section-heading')
+    const matchSectionGap = () => {
+      if (!shelf) return
+      const shelfEnd = shelf.getBoundingClientRect().bottom
+      const sectionEnd = bestsellers.getBoundingClientRect().bottom
+      const padding = Number.parseFloat(getComputedStyle(bestsellers).paddingBottom) || 0
+      // The full-height shelf can leave extra space below its centered content.
+      shell?.style.setProperty('--home-shelf-extra-space', `${Math.max(0, sectionEnd - shelfEnd - padding)}px`)
+    }
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
     let navProgress = 0
     let frame = 0
@@ -45,18 +57,24 @@ export function ShopContents() {
     }
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update) }
     update()
-    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule)
+    const onResize = () => { matchSectionGap(); schedule() }
+    matchSectionGap()
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(onResize)
     resize?.observe(hero)
+    resize?.observe(bestsellers)
+    if (shelf) resize?.observe(shelf)
+    if (shelfHeading) resize?.observe(shelfHeading)
     window.addEventListener('scroll', schedule, { passive: true })
-    window.addEventListener('resize', schedule)
+    window.addEventListener('resize', onResize)
     reducedMotion.addEventListener('change', schedule)
     return () => {
       cancelAnimationFrame(frame)
       resize?.disconnect()
       window.removeEventListener('scroll', schedule)
-      window.removeEventListener('resize', schedule)
+      window.removeEventListener('resize', onResize)
       reducedMotion.removeEventListener('change', schedule)
       shell?.style.removeProperty('--pinned-nav-progress')
+      shell?.style.removeProperty('--home-shelf-extra-space')
     }
   }, [])
 
