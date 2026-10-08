@@ -1,7 +1,7 @@
 import Router, { useRouter } from 'next/router'
 import { SiteLink as Link } from './components/SiteLink'
 import { memo, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import { AnimatePresence, motion, MotionConfig, useIsPresent, useMotionValue, useReducedMotion, type MotionStyle, type MotionValue } from 'motion/react'
+import { AnimatePresence, motion, MotionConfig, useIsPresent, useReducedMotion } from 'motion/react'
 import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, X, Moon, Sun, Menu, Copy, MessageCircle, Mail, Phone, Search, ShoppingCart } from 'lucide-react'
 import { books, findBook, type Book } from './books'
 import { Cover } from './Cover'
@@ -35,10 +35,13 @@ const shelfBooks = new Map<ShelfBookId, ShelfBook>([...books, ...Object.values(h
 function Lines({ lines }: { lines: string[] }) {
   return <>{lines.map((line, index) => <span key={index}>{index > 0 && <br />}{line}</span>)}</>
 }
-function Page({ children, homePage, stickyHeader, collectionOpacity }: { children: ReactNode; homePage: boolean; stickyHeader: boolean; collectionOpacity?: MotionValue<number> }) {
+function Page({ children, route }: { children: ReactNode; route: string }) {
   const pageRef = useRef<HTMLDivElement>(null)
   const present = useIsPresent()
   const reduced = useReducedMotion()
+  const homePage = route === '/'
+  const collectionPage = route === '/collection'
+  const stickyHeader = collectionPage || route === '/about' || route === '/journal' || route.startsWith('/journal/')
   useLayoutEffect(() => {
     const anchor = window.location.hash.slice(1)
     const target = anchor ? document.getElementById(anchor) : null
@@ -50,8 +53,8 @@ function Page({ children, homePage, stickyHeader, collectionOpacity }: { childre
     pageRef.current?.focus({ preventScroll: true })
   }, [])
   useLayoutEffect(() => {
-    if (!reduced && pageRef.current) return observeScrollReveals(pageRef.current, { keepVisible: Boolean(collectionOpacity) })
-  }, [collectionOpacity, reduced])
+    if (!reduced && pageRef.current) return observeScrollReveals(pageRef.current, { keepVisible: collectionPage })
+  }, [collectionPage, reduced])
   return <motion.div
     ref={pageRef}
     id="page-content"
@@ -63,9 +66,6 @@ function Page({ children, homePage, stickyHeader, collectionOpacity }: { childre
     animate={{ opacity: 1 }}
     exit={{ opacity: 0 }}
     transition={{ duration: reduced ? 0 : .28, ease: 'easeInOut' }}
-    onUpdate={collectionOpacity ? ({ opacity }) => {
-      if (typeof opacity === 'number') collectionOpacity.set(opacity)
-    } : undefined}
   >{children}</motion.div>
 }
 function PageHeading({ label, title, text }: { label: string; title: string; text?: string }) {
@@ -124,12 +124,6 @@ function BookstoreApp({ route = '/' }: { route?: string }) {
     if (window.location.hash.startsWith('#/')) void router.replace(window.location.hash.slice(1))
   }, [router])
   const reduced = useReducedMotion()
-  const collectionOpacity = useMotionValue(1)
-  const previousRoute = useRef(route)
-  useLayoutEffect(() => {
-    if (route === '/collection' && previousRoute.current !== '/collection') collectionOpacity.set(reduced ? 1 : 0)
-    previousRoute.current = route
-  }, [route, reduced, collectionOpacity])
   const [theme, setTheme] = useState<'light' | 'dark'>('dark')
   const [saved, setSaved] = useState<ShelfBookId[]>([])
   const [bookshelfOpen, setBookshelfOpen] = useState(false)
@@ -205,16 +199,16 @@ function BookstoreApp({ route = '/' }: { route?: string }) {
   else content = <div className="empty-state"><BookOpen size={40} /><h1>{pages.notFound.title}</h1><p>{pages.notFound.text}</p><Link href="/collection" className="primary-button">{pages.notFound.linkLabel}<ArrowRight size={16} /></Link></div>
   return <BookshelfContext.Provider value={{ saved, add: addToCart, remove: removeFromCart }}><MotionConfig reducedMotion="user" transition={{ duration: reduced ? 0 : .24 }}>
     <Link className="skip-link" href="#page-content" onClick={e => { e.preventDefault(); document.getElementById('page-content')?.focus() }}>{ui.accessibility.skipContent}</Link>
-    <motion.header className="header" style={{ '--collection-opacity': collectionOpacity } as MotionStyle}>
+    <header className="header">
       <button className="icon-button mobile-menu-button" aria-label={ui.accessibility.openNavigation} aria-haspopup="dialog" onClick={() => setMenuOpen(true)}><Menu size={21} /></button>
       <Link href="/" className="wordmark" aria-label={site.brand.homeLabel} onClick={scrollToHomeTop}>{site.brand.name}<span className="logo-fold" /></Link><nav aria-label={ui.accessibility.mainNavigation}>{headerNav.map(({ href, label }) => <Link key={href} href={href} aria-current={(href === '/' ? route === '/' : route.startsWith(href)) ? 'page' : undefined} onClick={href === '/' ? scrollToHomeTop : undefined}>{label}</Link>)}</nav><div className="header-actions">
       <button type="button" className="bookshelf-trigger icon-button" aria-label={cartLabel} aria-haspopup="dialog" onClick={() => setBookshelfOpen(true)}><ShoppingCart size={19} aria-hidden="true" /><span className="bookshelf-trigger-label">Cart</span><span className="bookshelf-count" aria-hidden="true">{savedBooks.length}</span></button>
       <Link className="icon-button header-search" href="/collection" aria-label="Search the catalogue"><Search size={19} aria-hidden="true" /></Link>
       <button className="icon-button theme-toggle" aria-label={theme === 'light' ? ui.accessibility.switchToDark : ui.accessibility.switchToLight} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}><AnimatePresence mode="wait" initial={false}><motion.span key={theme} initial={{ opacity: 0, rotate: -60 }} animate={{ opacity: 1, rotate: 0 }} exit={{ opacity: 0, rotate: 60 }}>{theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}</motion.span></AnimatePresence></button>
-    </div></motion.header>
+    </div></header>
     <main>
       <AnimatePresence mode="wait" initial={false}>
-        <Page key={route} homePage={route === '/'} stickyHeader={route === '/collection' || route === '/about' || route === '/journal' || route.startsWith('/journal/')} collectionOpacity={route === '/collection' ? collectionOpacity : undefined}>{content}</Page>
+        <Page key={route} route={route}>{content}</Page>
       </AnimatePresence>
     </main>
     <footer className="expanded-footer"><div><Link href="/" className="wordmark">{site.brand.name}<span className="logo-fold" /></Link><p>{site.footer.tagline}</p></div><div className="footer-links">{nav.map(({ href, label }) => <Link key={href} href={href}>{label}</Link>)}</div><ShopFooterDetails /><div className="footer-bottom"><span>© {new Date().getFullYear()} {site.brand.name}</span><span>{site.footer.note}</span><button onClick={() => window.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' })}>{site.footer.backToTop}</button></div></footer>

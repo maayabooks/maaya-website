@@ -32,9 +32,6 @@
 .spread-button:hover { border-color: var(--ink); background: var(--panel); }
 /* Browse: one document scroll, with the menu and changing title pinned. */
 .browse-page { --browse-tint: color-mix(in srgb, var(--home-accent) 9%, var(--panel)); }
-@media (prefers-reduced-motion: no-preference) {
-  #root:has(> main > #page-content > .browse-page) > .header { opacity: var(--collection-opacity, 1); }
-}
 .browse-page :focus-visible { outline-color: var(--home-accent); }
 .browse-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 48px; padding: 64px 0 48px; border-bottom: 1px solid var(--line); }
 .browse-heading h1 { font-size: clamp(52px, 5.3vw, 78px); margin: 24px 0 0; line-height: 1.06; }

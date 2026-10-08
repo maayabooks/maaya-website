@@ -388,16 +388,19 @@ describe('bookshop journeys', () => {
     fireEvent.scroll(window)
     await waitFor(() => expect(screen.getByRole('heading', { level: 2 }).textContent).toContain('Geography'))
   })
-  it('completes the transition to Our Collection with visible content', async () => {
+  it('keeps the header mounted while the transition to Our Collection completes', async () => {
     const view = render(<RealApp route="/" />)
     const outgoingPage = document.getElementById('page-content')!
+    const header = document.querySelector('.header')
     expect(outgoingPage.classList.contains('home-page')).toBe(true)
     view.rerender(<RealApp route="/collection" />)
+    expect(document.querySelector('.header')).toBe(header)
     await waitFor(() => {
       expect(outgoingPage.isConnected).toBe(false)
       expect(document.querySelector<HTMLElement>('#page-content')?.style.opacity).toBe('1')
       expect(document.querySelector('.browse-heading')).toBeTruthy()
     })
+    expect(document.querySelector('.header')).toBe(header)
     expect(screen.getByRole('link', { name: 'Our Collection', current: 'page' })).toBeTruthy()
   })
   it('defaults to dark mode and persists the chosen theme across remounts', async () => {
