@@ -4,10 +4,19 @@
   to { opacity: 1; translate: 0 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  #page-content [data-reveal="pending"] { opacity: 0 !important; }
-  #page-content [data-reveal="visible"] {
-    animation: content-reveal 460ms cubic-bezier(.22, 1, .36, 1) var(--reveal-delay, 0ms) backwards;
+  :is(#page-content, .expanded-footer, .stationery-site) [data-reveal="pending"] { opacity: 0 !important; }
+  :is(#page-content, .expanded-footer, .stationery-site) [data-reveal="visible"] {
+    animation: content-reveal var(--reveal-duration, 460ms) cubic-bezier(.22, 1, .36, 1) var(--reveal-delay, 0ms) backwards;
   }
   /* Finished/focused reveals never restart when focus moves to a dialog or link. */
-  #page-content [data-reveal="settled"] { animation: none; }
+  :is(#page-content, .expanded-footer, .stationery-site) [data-reveal="settled"] { animation: none; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  #page-content:not(.home-page) { animation: page-arrive 680ms ease-out; }
+  #page-content :is(.browse-heading h1, .page-heading h1, .our-story-opening h1, .full-book-copy h1) {
+    animation: page-heading-arrive 720ms cubic-bezier(.22, .72, .28, 1);
+  }
+}
+@keyframes page-arrive { from { opacity: .42; } to { opacity: 1; } }
+@keyframes page-heading-arrive { from { translate: 0 18px; } to { translate: 0 0; } }

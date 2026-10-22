@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowRight, ArrowUpRight, ArrowUp, Package, Pencil, Paperclip, Scissors, Menu, Moon, Sun, X, Check, CornerDownRight, MapPin, Clock, Phone, Mail, MessageCircle } from 'lucide-react'
-import { MotionConfig, useReducedMotion } from 'motion/react'
+import { ArrowRight, ArrowUpRight, ArrowUp, Package, Pencil, Paperclip, Scissors, Menu, Moon, Sun, X, Check, CornerDownRight, MapPin, Clock, Phone, Mail, MessageCircle, Factory, Warehouse, Store, PackageCheck, UserRound, Coins } from 'lucide-react'
+import { AnimatePresence, MotionConfig, useReducedMotion } from 'motion/react'
 import { SiteLink as Link } from './SiteLink'
+import { Overlay } from './Overlay'
 import { stationery as copy } from '../content'
 import { observeScrollReveals } from '../lib/scroll-reveal'
 
@@ -13,6 +14,46 @@ function LineBreaks({ children }: { children: string }) {
 }
 function Reveal({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <div className={`stationery-reveal ${className}`}>{children}</div>
+}
+function CostComparison() {
+  const [pricingOpen, setPricingOpen] = useState(false)
+  const { title, usualLabel, usualRoute, usualNote, directLabel, directRoute, directNote, note } = copy.value.comparison
+  const routes = [
+    { label: usualLabel, steps: usualRoute, icons: [Factory, Warehouse, Store, Store, UserRound], direct: false },
+    { label: directLabel, steps: directRoute, icons: [Factory, Warehouse, PackageCheck, UserRound], direct: true },
+  ]
+
+  return <figure className="stationery-comparison" aria-labelledby="stationery-comparison-title">
+    <h3 id="stationery-comparison-title" data-scroll-reveal>{title}</h3>
+    {routes.map(({ label, steps, icons, direct }) => <div className="stationery-chain" data-direct={direct} data-scroll-reveal key={label}>
+      <h4 className="stationery-kicker">{label}</h4>
+      <ol aria-label={label} role="list">{steps.map((step, index) => {
+        const Icon = icons[index] ?? Package
+        const extraCost = !direct && (index === 2 || index === 3)
+        return <li key={index} className={extraCost ? 'chain-extra' : undefined}>
+          <div className="chain-pictogram" aria-hidden="true">
+            <Icon strokeWidth={1.5} />
+            {extraCost && <Coins className="chain-markup-icon" strokeWidth={1.8} />}
+          </div>
+          <span>{step}</span>
+          {extraCost && <small>+ markup</small>}
+          {index < steps.length - 1 && <ArrowRight className="chain-arrow" size={15} aria-hidden="true" />}
+        </li>
+      })}</ol>
+    </div>)}
+    <AnimatePresence>
+      {pricingOpen && <Overlay title="How pricing works" id="stationery-pricing" className="stationery-pricing" close={() => setPricingOpen(false)}>
+        <h3>How pricing works</h3>
+        <p>{usualNote}</p>
+        <p>{directNote}</p>
+        <p>{note}</p>
+      </Overlay>}
+    </AnimatePresence>
+    <figcaption data-scroll-reveal>
+      <strong><Scissors size={17} aria-hidden="true" />{copy.value.caption}</strong>
+      <button type="button" aria-haspopup="dialog" aria-controls={pricingOpen ? "stationery-pricing" : undefined} onClick={event => { event.currentTarget.focus(); setPricingOpen(true) }}>How pricing works</button>
+    </figcaption>
+  </figure>
 }
 export function Stationery() {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -36,7 +77,8 @@ export function Stationery() {
   }, [theme])
   useLayoutEffect(() => {
     if (root.current && !reduced) return observeScrollReveals(root.current, {
-      targets: '.stationery-hero-copy, .supply-art, .stationery-reveal, .supply-category, .stationery-product-card, .stationery-use-cases > article, .stationery-shop-details > div, .stationery-shop-map, .stationery-footer-top > *, .stationery-footer-bottom',
+      keepVisible: true,
+      targets: '[data-scroll-reveal], .stationery-reveal, .supply-category, .stationery-product-card, .stationery-use-cases > article, .stationery-shop-details > div, .stationery-shop-map, .stationery-footer-top > *, .stationery-footer-bottom',
     })
   }, [reduced])
   const links = [{ href: '#stationery-range', label: copy.nav.range }, { href: '#stationery-value', label: copy.nav.value }, { href: '#stationery-shop', label: copy.nav.visit }]
@@ -67,21 +109,7 @@ export function Stationery() {
           <p>{copy.value.text}</p>
           <div className="stationery-value-steps">{copy.value.steps.map((step, index) => <article key={index}><span>0{index + 1}</span><div><h3>{step.title}</h3><p>{step.text}</p></div></article>)}</div>
         </Reveal>
-        <Reveal className="stationery-comparison">
-          <div className="stationery-comparison-heading"><h3>{copy.value.comparison.title}</h3><Scissors size={25} strokeWidth={1.3} aria-hidden="true" /></div>
-          <div className="stationery-chain">
-            <span className="stationery-kicker">{copy.value.comparison.usualLabel}</span>
-            <ol aria-label={copy.value.comparison.usualLabel}>{copy.value.comparison.usualRoute.map((step, index) => <li key={index} className={index === 2 || index === 3 ? 'chain-extra' : undefined}><span>{step}</span>{index < copy.value.comparison.usualRoute.length - 1 && <ArrowRight size={16} aria-hidden="true" />}</li>)}</ol>
-            <p>{copy.value.comparison.usualNote}</p>
-          </div>
-          <div className="stationery-chain chain-direct">
-            <span className="stationery-kicker">{copy.value.comparison.directLabel}</span>
-            <ol aria-label={copy.value.comparison.directLabel}>{copy.value.comparison.directRoute.map((step, index) => <li key={index}><span>{step}</span>{index < copy.value.comparison.directRoute.length - 1 && <ArrowRight size={16} aria-hidden="true" />}</li>)}</ol>
-            <p>{copy.value.comparison.directNote}</p>
-          </div>
-          <div className="stationery-comparison-takeaway"><Scissors size={21} aria-hidden="true" /><div><strong>{copy.value.caption}</strong><span>{copy.value.comparison.removedLabel} · {copy.value.comparison.removedNote}</span></div></div>
-          <small>{copy.value.comparison.note}</small>
-        </Reveal>
+        <CostComparison />
       </section>
       <section className="stationery-lists stationery-section"><Reveal><span className="stationery-kicker">{copy.lists.eyebrow}</span><h2><LineBreaks>{copy.lists.title}</LineBreaks></h2></Reveal><div className="stationery-use-cases">{copy.lists.items.map((item, index) => <article key={index}><span className="stationery-use-number">0{index + 1}<CornerDownRight size={27} /></span><span className="stationery-kicker">{item.tag}</span><h3>{item.title}</h3><p>{item.text}</p></article>)}</div></section>
       <section id="stationery-visit" className="stationery-visit stationery-section"><Reveal><span className="stationery-kicker">{copy.visit.eyebrow}</span><h2><LineBreaks>{copy.visit.title}</LineBreaks></h2><p>{copy.visit.text}</p><div className="stationery-contact-pending"><span aria-hidden="true">↗</span><p>{copy.visit.pending}</p></div></Reveal><Reveal className="stationery-list-wrap"><div className="stationery-list"><div className="stationery-list-tape" /><strong>{copy.visit.checklistTitle}</strong>{copy.visit.checklist.map(item => <span key={item}><Check size={18} />{item}</span>)}<p>{copy.visit.note}</p><span className="stationery-list-signature">{copy.brand.name} ↗</span></div></Reveal></section>

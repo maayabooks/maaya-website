@@ -1,0 +1,46 @@
+.our-story {
+  --story-space: clamp(3rem, 6vw, 6rem);
+  --story-inset: clamp(1rem, 4vw, 4.5rem);
+}
+.our-story-spread {
+  display: grid;
+  grid-template: "copy photo" / minmax(0, .9fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: clamp(1.5rem, 5vw, 5rem);
+  padding: var(--story-space) var(--story-inset);
+  border-bottom: 1px solid var(--home-accent-edge);
+}
+.our-story-spread-reversed {
+  grid-template: "photo copy" / minmax(0, 1.1fr) minmax(0, .9fr);
+}
+.our-story-copy { grid-area: copy; min-width: 0; }
+.our-story-copy .eyebrow, .our-story .faq .eyebrow { color: var(--home-accent); }
+.our-story-copy h1, .our-story-copy h2 {
+  max-width: 13ch;
+  margin: .25em 0;
+  font-size: clamp(2.6rem, 5vw, 5.4rem);
+  line-height: .98;
+}
+.our-story-copy h1 { font-size: clamp(3.4rem, 7.2vw, 7rem); }
+.our-story-copy p { max-width: 45ch; margin: 1rem 0 0; color: var(--muted); font-size: clamp(1rem, 1.4vw, 1.18rem); line-height: 1.65; }
+.our-story-copy .home-inline-link { margin-top: .75rem; }
+.our-story-spread img {
+  grid-area: photo;
+  display: block;
+  width: 100%;
+  aspect-ratio: 5 / 4;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.our-story .shop-info, .our-story .faq {
+  margin: 0;
+  padding: var(--story-space) var(--story-inset);
+  scroll-margin-top: var(--storefront-header-height);
+}
+.our-story .shop-info { border-top: 0; }
+.our-story .faq { border-color: var(--home-accent-edge); }
+
+@media (max-width: 760px) {
+  .our-story-spread, .our-story-spread-reversed { grid-template: "copy" "photo" / minmax(0, 1fr); }
+  .our-story-spread img { aspect-ratio: 4 / 3; }
+}

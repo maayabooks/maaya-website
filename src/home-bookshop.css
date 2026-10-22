@@ -1,4 +1,6 @@
 :root {
+  --selection-background: var(--home-accent);
+  --selection-text: var(--paper);
   --margin-tan: #ead2a4;
   --home-accent: var(--scene-ink, #765024);
   --home-accent-edge: color-mix(in srgb, var(--home-accent) 30%, var(--line));
@@ -31,8 +33,6 @@
   --closing-surface: color-mix(in srgb, var(--scene-night) 77%, var(--paper));
 }
 :root:not([data-theme=dark]) #root:has(.home-page) { --muted: #555650; }
-#root:has(.home-page) .header-actions .header-search { color: var(--scene-light); }
-.header-actions .header-search { min-width: 44px; min-height: 44px; }
 #root:has(> main > #page-content[data-sticky-header]) > .header {
   position: sticky;
   top: 0;
@@ -44,7 +44,7 @@
 #root:has(> .header):not(:has(.home-page)) {
   --header-rule: var(--home-accent-edge);
 }
-#root:has(> .header):not(:has(.home-page)) > .header :is(.header-search, nav a[aria-current="page"]),
+#root:has(> .header):not(:has(.home-page)) > .header nav a[aria-current="page"],
 #root:has(> .header):not(:has(.home-page)) > main :is(.page-heading > .eyebrow, .journal-card > .eyebrow, .text-button, .back-button, .shop-action-button),
 #root:has(> .header):not(:has(.home-page)) > .animated-dialog .text-button {
   color: var(--home-accent);
@@ -110,11 +110,13 @@
 .shelf-carousel-controls button { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--home-accent-edge); border-radius: 50%; color: var(--home-accent); }
 .shelf-carousel-controls button:disabled { opacity: .38; cursor: default; }
 .shelf-carousel-controls button:not(:disabled):hover { background: var(--shop-wash); }
-.best-seller-track { --shelf-visible: 5; min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: calc(100% / min(var(--shelf-count), var(--shelf-visible))); margin: 0; padding: 0 0 4px; list-style: none; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; overscroll-behavior-inline: contain; container-type: inline-size; }
+.best-seller-track { --shelf-visible: 5; --reveal-duration: 680ms; min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: calc(100% / min(var(--shelf-count), var(--shelf-visible))); margin: 0; padding: 0 0 4px; list-style: none; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; overscroll-behavior-inline: contain; container-type: inline-size; }
 .best-seller-track li { display: flex; flex-direction: column; min-width: 0; text-align: center; scroll-snap-align: start; }
 .best-seller-actions { display: flex; flex-direction: column; align-items: center; margin-top: auto; }
 .best-seller-actions .add-to-cart { width: min(9rem, calc(100% - 12px)); }
-.best-seller-enquire { padding-inline: 8px; font-size: .82rem; }
+.best-seller-contact { display: flex; gap: 6px; margin-top: 6px; }
+.best-seller-contact .catalogue-contact-button { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--home-accent-edge); border-radius: 4px; }
+.best-seller-contact .catalogue-contact-button:hover { background: color-mix(in srgb, var(--home-accent) 12%, transparent); }
 .book-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; margin: 8px 0 12px; color: var(--ink); font-size: .95rem; }
 .book-price del { color: var(--muted); font-size: .875em; }
 .best-seller-track { --shelf-price-space: 2.4rem; }
@@ -270,8 +272,8 @@ dialog.bookshelf-drawer { inset: 14px 14px 14px auto; margin: 0; width: min(450p
 .shop-map-pin { display: grid; justify-items: center; gap: 7px; padding: 10px 15px; background: var(--scene-background); color: var(--scene-light); font-size: .78rem; }
 .shop-map-art .shop-map-button { position: absolute; inset: auto auto 14px 14px; background: var(--home-accent); color: var(--paper); }
 .shop-map-art:is(:hover, :focus-visible) .shop-map-button { background: var(--paper); color: var(--home-accent); }
-.home-page .shop-intro.home-visit-copy { display: flex; flex-direction: column; justify-content: center; align-items: start; gap: clamp(16px, 2vw, 24px); margin: 0; }
-.home-page .home-visit-copy p { max-width: 48ch; font-size: 1rem; line-height: 1.65; }
+.shop-info .shop-intro.home-visit-copy { display: flex; flex-direction: column; justify-content: center; align-items: start; gap: clamp(16px, 2vw, 24px); margin: 0; }
+.shop-info .home-visit-copy p { max-width: 48ch; font-size: 1rem; line-height: 1.65; }
 .home-shop-directory { width: 100%; container-type: inline-size; }
 .home-shop-location { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(9.25rem, 1fr); gap: clamp(12px, 2vw, 26px); }
 @container (max-width: 450px) {
@@ -288,7 +290,7 @@ dialog.bookshelf-drawer { inset: 14px 14px 14px auto; margin: 0; width: min(450p
 .shop-location-card address { margin: 8px 0 10px; color: var(--ink); font-style: normal; font-size: .9rem; line-height: 1.5; }
 .home-shop-directory .shop-location-card address { margin: 0; }
 .shop-location-card address > span { display: block; }
-.home-page .shop-detail-block p { font-size: .88rem; line-height: 1.5; }
+.shop-info.home-section .shop-detail-block p { font-size: .88rem; line-height: 1.5; }
 .home-shop-location .shop-hours { display: grid; gap: 8px; }
 .home-shop-location .shop-hours :is(strong, span) { display: block; }
 .home-shop-location .shop-hours strong { color: var(--ink); font-weight: 650; }
@@ -356,10 +358,6 @@ dialog.bookshelf-drawer { inset: 14px 14px 14px auto; margin: 0; width: min(450p
     }
     .journal-editorial { view-timeline-name: --opening; }
     .story-photo { animation: story-photo-drift linear both; animation-timeline: --opening; animation-range: entry 0% exit 100%; }
-    .best-seller-shelf { view-timeline-name: --shelf; }
-    .best-seller-book-stage > * { animation: book-arrives linear backwards; animation-timeline: --shelf; animation-range: entry var(--shelf-entry, 0%) entry 85%; }
-    .best-seller-track li:nth-child(even) { --shelf-entry: 12%; }
-    .best-seller-track li:nth-child(3n) { --shelf-entry: 24%; }
   }
 }
 @keyframes shelf-heading-enter {
@@ -367,7 +365,6 @@ dialog.bookshelf-drawer { inset: 14px 14px 14px auto; margin: 0; width: min(450p
   to { opacity: 1; translate: 0 0; }
 }
 @keyframes story-photo-drift { from { transform: scale(1.13) translateY(-4.5%); } to { transform: scale(1.13) translateY(4.5%); } }
-@keyframes book-arrives { from { translate: 0 9px; rotate: -3deg; } to { translate: 0 0; rotate: 0deg; } }
 
 @media (max-width: 1023px) { .best-seller-track { --shelf-visible: 4; } }
 @media (max-width: 930px) { .best-seller-track { --shelf-visible: 3; } }

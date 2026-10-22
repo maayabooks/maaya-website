@@ -1,7 +1,15 @@
-const targets = ':scope > :not(.home-section, .scene-hero, .shop-contents), .book-card, .list-card, .journal-card, .offer-card, .wishlist-row, .values-grid > div, .shop-chapters > article, .shop-info:not(.home-section) :is(.shop-detail-block, .shop-map, .shop-courier), .stationery-reveal, .supply-category, .stationery-use-cases > article'
+const targets = [
+  ':scope > :not(.home-section, .scene-hero, .shop-contents, .browse-page, .journal-index, .article-page, .full-book, .related, .our-story)',
+  '[data-scroll-reveal]',
+  '.browse-heading > *, .category-section-marker, .category-inquiry, .book-card, .full-book > *, .related > h2',
+  '.article-byline, .journal-article-photo, .article-body > p, .article-companion',
+  '.journal-editorial, .journal-teaser, .journal-more > h2, .journal-card',
+  '.values-grid > div, .shop-info .shop-intro > :first-child',
+  '.shop-info :is(.shop-detail-block, .shop-map, .shop-map-art, .shop-courier)',
+].join(', ')
 
 /** Reveal once per mounted page, including cards added by filtering or offers. */
-export function observeScrollReveals(root: HTMLElement, options: { targets?: string; keepVisible?: boolean } = {}) {
+export function observeScrollReveals(root: HTMLElement, options: { targets?: string; keepVisible?: boolean; staggerMs?: number } = {}) {
   if (typeof IntersectionObserver === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {}
   const tracked = new Set<HTMLElement>()
   const reveal = (element: HTMLElement) => {
@@ -17,17 +25,22 @@ export function observeScrollReveals(root: HTMLElement, options: { targets?: str
       observer.unobserve(element)
       tracked.delete(element)
     }
-    root.querySelectorAll<HTMLElement>(options.targets ?? targets).forEach(element => {
-      if (tracked.has(element)) return
+    const additions = Array.from(root.querySelectorAll<HTMLElement>(options.targets ?? targets))
+      .filter(element => !tracked.has(element))
+      .map(element => {
+        const bounds = options.keepVisible ? element.getBoundingClientRect() : null
+        return { element, alreadyVisible: bounds && bounds.top < window.innerHeight && bounds.bottom > 0 }
+      })
+
+    // Read all geometry before writing reveal attributes, especially on the collection.
+    additions.forEach(({ element, alreadyVisible }) => {
       tracked.add(element)
-      // Never hide already-painted content when attaching scroll animations.
-      const bounds = options.keepVisible ? element.getBoundingClientRect() : null
-      if (bounds && bounds.top < window.innerHeight && bounds.bottom > 0) {
+      if (alreadyVisible) {
         element.dataset.reveal = 'settled'
         return
       }
       const index = element.parentElement ? [...element.parentElement.children].indexOf(element) : 0
-      element.style.setProperty('--reveal-delay', `${Math.min(index, 4) * 55}ms`)
+      element.style.setProperty('--reveal-delay', `${Math.min(index, 5) * (options.staggerMs ?? 55)}ms`)
       element.dataset.reveal = 'pending'
       observer.observe(element)
     })

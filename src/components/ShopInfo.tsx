@@ -25,15 +25,6 @@ export function ShopFooterDetails() {
   </div>
 }
 
-export function ShopChapters() {
-  return <section className="shop-chapters" aria-label="Our story in more detail">
-    {content.chapters.map(chapter => <article key={chapter.label}>
-      <div className="eyebrow">{chapter.label}</div>
-      <h2>{chapter.title}</h2><p>{branded(chapter.text)}</p>
-    </article>)}
-  </section>
-}
-
 export function ShopInfo({ detailed = false, data = content, showCourier = true, homeLayout = false }: { detailed?: boolean; data?: ShopContent; showCourier?: boolean; homeLayout?: boolean }) {
   const { contact, visit, courier } = data
   const contactLinkClass = homeLayout ? 'shop-contact-text-link' : 'shop-action-button'
@@ -115,7 +106,7 @@ export function ShopInfo({ detailed = false, data = content, showCourier = true,
   const storyLink = !detailed && <Link href="/about" className={homeLayout ? 'home-inline-link' : 'text-button'}>{data.storyLink}<ArrowRight size={17} aria-hidden="true" /></Link>
   return <section id="shop-info" className={homeLayout ? 'shop-info home-section' : 'shop-info'} aria-labelledby="shop-info-title">
     {homeLayout ? <>
-      <header className="home-section-heading home-shop-heading">
+      <header className="home-section-heading home-shop-heading" data-scroll-reveal>
         <div>
           <div className="eyebrow">{data.eyebrow}</div>
           <h2 id="shop-info-title">{data.title}</h2>
@@ -124,7 +115,7 @@ export function ShopInfo({ detailed = false, data = content, showCourier = true,
       </header>
       <div className="home-visit-layout">
         <div className="shop-intro home-visit-copy">
-          <p>{branded(data.intro)}</p>
+          <p data-scroll-reveal>{branded(data.intro)}</p>
           <div className="home-shop-directory">
             <div className="home-shop-location">
               {map}

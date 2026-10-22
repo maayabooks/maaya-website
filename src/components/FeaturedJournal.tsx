@@ -7,7 +7,7 @@ const journal: typeof home.journal & { sectionTitle?: string } = home.journal
 
 export function FeaturedJournal() {
   return <section id="shop-journal" className="home-journal-feature home-section" aria-labelledby="home-journal-title">
-    <div className="home-section-heading">
+    <div className="home-section-heading" data-scroll-reveal>
       <div>
         <div className="eyebrow">{pages.journal.label}</div>
         <h2 id="home-journal-title">{journal.sectionTitle ?? pages.journal.title}</h2>

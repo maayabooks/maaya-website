@@ -24,7 +24,7 @@
   background: var(--pinned-nav-surface);
   --header-rule: var(--home-accent-edge);
 }
-#root:has(> main > .home-page > .shop-contents[data-pinned='true']) > .header :is(.header-search, :focus-visible) {
+#root:has(> main > .home-page > .shop-contents[data-pinned='true']) > .header :focus-visible {
   color: var(--home-accent);
   outline-color: var(--home-accent);
 }

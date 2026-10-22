@@ -1,14 +1,16 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { books, findBook, type Book } from '../books'
 import { categories } from '../categories'
 import { type HomeCategoryId } from '../home-categories'
 import { homeShelfPicks, type PublisherBook } from '../home-shelf-picks'
 import { format, ui } from '../content'
 import { buildShelfInquiryUrls } from '../lib/availability'
+import { observeScrollReveals } from '../lib/scroll-reveal'
 import { Cover } from '../Cover'
 import { PublisherCover } from './PublisherCover'
 import { BookPrice, hasBookPrice } from './BookPrice'
+import { BookContactLinks } from './BookContactLinks'
 import { AddToCartButton } from './Bookshelf'
 import { SiteLink as Link } from './SiteLink'
 
@@ -35,6 +37,10 @@ export function HomeBooks({ activeId, shelfCategories, onCategoryChange, onPrevi
   const showPrices = shelf.every(book => hasBookPrice(book.id))
   const track = useRef<HTMLUListElement>(null)
   const [available, setAvailable] = useState({ previous: false, next: false })
+
+  useLayoutEffect(() => {
+    if (track.current) return observeScrollReveals(track.current, { targets: ':scope > li', staggerMs: 110 })
+  }, [category.id, shelf.length])
 
   useEffect(() => {
     const element = track.current
@@ -84,7 +90,6 @@ export function HomeBooks({ activeId, shelfCategories, onCategoryChange, onPrevi
           moveShelf(event.key === 'ArrowLeft' ? -1 : 1)
         }}>{shelf.map(book => {
           const { whatsapp, email } = buildShelfInquiryUrls(book)
-          const enquiry = whatsapp ?? email
           const label = <div className="best-seller-book-label"><strong lang={'primaryLanguage' in book ? book.primaryLanguage.id : 'en'} dir={'primaryLanguage' in book ? book.primaryLanguage.direction : 'ltr'} title={book.title}>{book.title}</strong><span title={book.author}>{book.author}</span></div>
           return <li key={book.id}>
             <button type="button" className="best-seller-book" aria-label={format(ui.accessibility.previewBook, { title: book.title })} aria-haspopup="dialog" onClick={() => onPreview(book)}>
@@ -94,9 +99,11 @@ export function HomeBooks({ activeId, shelfCategories, onCategoryChange, onPrevi
               {label}
             </button>
             {showPrices && <div className="best-seller-price"><BookPrice bookId={book.id} /></div>}
-            {enquiry ? <div className="best-seller-actions">
+            {whatsapp || email ? <div className="best-seller-actions">
               <AddToCartButton book={book} />
-              <Link className="home-inline-link best-seller-enquire" href={enquiry} target={whatsapp ? '_blank' : undefined} rel={whatsapp ? 'noopener noreferrer' : undefined} aria-label={'Enquire about ' + book.title + (whatsapp ? ' on WhatsApp (opens in a new tab)' : ' by email')}>Enquire</Link>
+              <div className="best-seller-contact">
+                <BookContactLinks title={book.title} whatsapp={whatsapp} email={email} />
+              </div>
             </div> : <AddToCartButton book={book} compact />}
           </li>
         })}</ul> : <p>No titles are listed in this category yet.</p>}
