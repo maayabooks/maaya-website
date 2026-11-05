@@ -12,15 +12,16 @@ const journal = home.journal
 
 function FeaturedJournalStory({ article, heading: Heading }: { article: JournalArticle; heading: 'h2' | 'h3' }) {
   const book = findBook(article.book)
+  const reveal = Heading === 'h2' || undefined
   return <article className="journal-editorial">
-    <div className="journal-editorial-art">
+    <div className="journal-editorial-art" data-scroll-reveal={reveal}>
       <img className="story-photo" src={publicPath('/' + (article.image?.path ?? 'margin-journal-desk.webp'))} width="1200" height="800" alt={article.image?.alt ?? 'A pencil-marked notebook and fountain pen on a reader’s table'} loading="lazy" />
     </div>
     <div className="journal-editorial-copy">
-      <p className="journal-editorial-kicker">{journal.eyebrow}<span> · {article.time}</span></p>
-      <Heading>{journal.titleLine}{journal.emphasis && <> <em>{journal.emphasis}</em></>}</Heading>
-      <p>{journal.description.join(' ')}</p>
-      <div className="journal-editorial-links">
+      <p className="journal-editorial-kicker" data-scroll-reveal={reveal}>{journal.eyebrow}<span> · {article.time}</span></p>
+      <Heading data-scroll-reveal={reveal}>{journal.titleLine}{journal.emphasis && <> <em>{journal.emphasis}</em></>}</Heading>
+      <p data-scroll-reveal={reveal}>{journal.description.join(' ')}</p>
+      <div className="journal-editorial-links" data-scroll-reveal={reveal}>
         <Link href={`/journal/${journal.featuredArticleSlug}`} className="home-inline-link journal-feature-link">{journal.linkLabel}<ArrowUpRight size={17} aria-hidden="true" /></Link>
         {book && <Link href={'/book/' + book.id} className="journal-companion">
           <span className="journal-editorial-book"><Cover book={book} /></span>

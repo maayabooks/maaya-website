@@ -1,0 +1,142 @@
+.bookshop-trust {
+  padding-top: clamp(1rem, 2.3vw, 2rem);
+  background: var(--scene-background);
+}
+.bookshop-trust-viewport {
+  overflow: hidden;
+  background: color-mix(in srgb, var(--scene-background) 94%, #fff);
+  border-block: 1px solid #ffffff25;
+  color: #fbf8ed;
+}
+.bookshop-trust-viewport:focus-visible { outline: 2px solid var(--scene-light); outline-offset: -3px; }
+.bookshop-trust-track { display: flex; width: max-content; }
+.bookshop-trust-track ul {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: space-around;
+  gap: clamp(1.75rem, 5vw, 5rem);
+  min-width: 100vw;
+  margin: 0;
+  padding: 0 clamp(1rem, 3vw, 3rem);
+  list-style: none;
+}
+.bookshop-trust li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .65rem;
+  min-height: 62px;
+  padding: .6rem 0;
+  font-size: clamp(.75rem, 1.35vw, .94rem);
+  font-weight: 680;
+  white-space: nowrap;
+}
+.bookshop-trust svg { flex: none; color: var(--scene-light); }
+@media (prefers-reduced-motion: no-preference) {
+  .bookshop-trust-track { animation: stationery-ticker 32s linear infinite; }
+  .bookshop-trust-viewport:is(:hover, :focus-within) .bookshop-trust-track { animation-play-state: paused; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bookshop-trust-track { width: 100%; }
+  .bookshop-trust-track ul { flex: 1; flex-wrap: wrap; min-width: 0; gap: 0 1.25rem; padding-block: .4rem; }
+  .bookshop-trust-track ul[aria-hidden="true"] { display: none; }
+  .bookshop-trust li { min-height: 38px; }
+}
+
+.shop-highlights {
+  display: grid;
+  grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr);
+  gap: clamp(1rem, 2.5vw, 2.5rem);
+}
+.shop-highlights--bookshop {
+  --highlight-ink: var(--ink);
+  --highlight-muted: var(--muted);
+  --highlight-edge: var(--home-accent-edge);
+  --review-surface: color-mix(in srgb, var(--home-accent) 7%, var(--closing-surface));
+  --review-accent: var(--home-accent);
+  padding: clamp(1.75rem, 4vw, 4rem) var(--home-gutter);
+  background: var(--closing-surface);
+}
+.shop-highlights--stationery {
+  --highlight-ink: var(--st-ink);
+  --highlight-muted: var(--st-muted, #53618a);
+  --highlight-edge: var(--st-edge, #172b6940);
+  --review-surface: var(--st-panel, #fffdf7);
+  --review-accent: var(--st-accent, var(--st-blue));
+  padding: clamp(1.75rem, 4vw, 4rem) max(5%, calc((100% - 1520px) / 2));
+}
+.shop-reviews, .shop-teaser {
+  min-width: 0;
+  border: 1px solid var(--highlight-edge);
+  border-radius: 8px;
+  color: var(--highlight-ink);
+}
+.shop-reviews {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: clamp(1.25rem, 3vw, 2.75rem);
+  background: var(--review-surface);
+}
+.shop-reviews-icon { color: var(--review-accent); }
+.shop-highlights h2 { margin: .65rem 0; font-size: clamp(1.8rem, 3.15vw, 3.15rem); line-height: 1.05; }
+.stationery-site .shop-highlights h2 { font-size: clamp(1.55rem, 2.6vw, 2.5rem); }
+.shop-reviews p, .shop-teaser p { max-width: 42ch; margin: 0; font-size: .94rem; line-height: 1.6; }
+.shop-reviews p { color: var(--highlight-muted); }
+.shop-reviews-list { display: grid; margin-block: .4rem .9rem; }
+.shop-reviews figure { grid-area: 1 / 1; margin: 0; }
+.shop-reviews figure[aria-hidden="true"] { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .shop-reviews figure[aria-hidden="false"] { animation: review-enter 260ms ease-out; }
+}
+@keyframes review-enter { from { opacity: .25; translate: 8px 0; } to { opacity: 1; translate: 0 0; } }
+.shop-reviews-controls { display: flex; align-items: center; gap: .65rem; margin-top: auto; color: var(--review-accent); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.shop-reviews-controls button { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--highlight-edge); border-radius: 50%; }
+.shop-reviews-controls button:hover { border-color: var(--review-accent); }
+.shop-reviews-controls button:focus-visible { outline: 2px solid var(--review-accent); outline-offset: 2px; }
+.shop-review-stars { display: flex; gap: .25rem; margin-bottom: .65rem; color: var(--review-accent); }
+.shop-reviews blockquote { margin: 0; font-size: 1rem; line-height: 1.6; }
+.shop-reviews figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .65rem; margin-top: .5rem; font-size: .85rem; color: var(--review-accent); }
+.shop-review-sample { padding: .15rem .45rem; border: 1px solid var(--highlight-edge); border-radius: 3px; color: var(--highlight-muted); font-size: .72rem; }
+
+.shop-teaser { display: grid; grid-template-columns: minmax(0, 1fr) minmax(104px, 34%); overflow: hidden; }
+.shop-teaser-copy { display: flex; flex-direction: column; align-items: flex-start; padding: clamp(1.25rem, 3vw, 2.75rem); }
+.shop-teaser-copy p + p { margin-block: .45rem 1rem; }
+.shop-teaser .eyebrow { color: var(--teaser-accent); }
+.shop-highlights--bookshop .shop-teaser { --teaser-accent: #fce767; background: #183bdb; color: #fff; border-color: #4663e5; }
+.shop-highlights--stationery .shop-teaser { --teaser-accent: #ead2a4; background: #262019; color: #fbf8ed; border-color: #766045; }
+.shop-teaser-link {
+  display: inline-flex;
+  gap: .45rem;
+  align-items: center;
+  min-height: 44px;
+  margin-top: auto;
+  color: var(--teaser-accent);
+  font-size: .9rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: .23em;
+}
+.shop-teaser-link:hover { text-decoration-thickness: 2px; }
+.shop-teaser-link:focus-visible { outline: 2px solid var(--teaser-accent); outline-offset: 3px; }
+.shop-teaser-link svg { flex: none; }
+.shop-teaser-stationery-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background-color: #1430b1;
+  background-image: linear-gradient(#ffffff1c 1px, transparent 1px), linear-gradient(90deg, #ffffff1c 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+.shop-teaser-stationery-art svg:first-child { width: 70%; max-width: 130px; height: auto; color: #fce767; transform: rotate(-13deg); }
+.shop-teaser-stationery-art svg:last-child { position: absolute; width: 38%; max-width: 65px; height: auto; right: 8%; bottom: 14%; color: #ffb58e; transform: rotate(-16deg); }
+.shop-teaser-book-art { width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: 57% center; }
+
+@media (max-width: 710px) {
+  .shop-highlights { grid-template-columns: 1fr; }
+}
+@media (max-width: 450px) {
+  .bookshop-trust svg { width: 17px; height: 17px; }
+  .shop-teaser { grid-template-columns: minmax(0, 1fr) minmax(72px, 25%); }
+  .shop-teaser-copy { padding-inline: 1rem; }
+}

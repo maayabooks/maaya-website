@@ -75,7 +75,7 @@
 .home-button:hover { background-color: var(--home-accent); color: var(--paper); text-decoration: none; }
 
 /* A bookmark that follows the reader from the shelf to the colophon. */
-.home-page .shop-contents { position: sticky; z-index: 5; top: var(--storefront-header-height); height: var(--rail-height); margin-bottom: calc(-1 * var(--rail-height)); display: flex; align-items: center; gap: clamp(18px, 3.3vw, 52px); color: var(--muted); background: var(--pinned-nav-surface); border-bottom: 1px solid var(--home-accent-edge); }
+.home-page .shop-contents { position: fixed; z-index: 9; inset: var(--storefront-header-height) 0 auto; height: var(--rail-height); display: flex; align-items: center; gap: clamp(18px, 3.3vw, 52px); color: var(--muted); background: var(--pinned-nav-surface); border-bottom: 1px solid var(--home-accent-edge); }
 .shop-contents[data-pinned='false'] { visibility: hidden; }
 .shop-contents::after { content: ''; position: absolute; inset: auto 0 -1px; height: 2px; background: var(--home-accent); transform-origin: left; transform: scaleX(var(--read-progress, 0)); }
 .shop-contents .contents-cover { margin-inline-end: auto; gap: 8px; color: var(--home-accent); }
@@ -87,14 +87,12 @@
 .home-best-sellers {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  min-height: 100svh;
-  min-height: 100dvh;
-  padding-block: calc(var(--pinned-nav-height) + 20px) var(--home-section-end);
+  min-height: calc(100svh - var(--pinned-nav-height));
+  min-height: calc(100dvh - var(--pinned-nav-height));
+  padding-block: clamp(14px, 2vw, 28px) var(--home-section-end);
   isolation: isolate;
   background: linear-gradient(180deg, var(--scene-background), var(--shop-wash) var(--shelf-blend-stop), var(--journal-surface));
 }
-.home-page .home-best-sellers { scroll-margin-top: 0; }
 .home-page #best-sellers-title { scroll-margin-top: calc(var(--pinned-nav-height) + 16px); }
 .home-page #best-sellers-title:focus-visible { outline: none; box-shadow: -3px 0 var(--home-accent); padding-inline-start: 10px; margin-inline-start: -10px; }
 .best-seller-layout { display: grid; grid-template-columns: clamp(128px, 12vw, 176px) minmax(0, 1fr); gap: clamp(14px, 2.7vw, 44px); align-items: start; border-top: 1px solid var(--home-accent-edge); }
@@ -262,7 +260,7 @@ dialog.bookshelf-drawer { inset: 14px 14px 14px auto; margin: 0; width: min(450p
 .journal-teaser :is(h2, h3) { font-size: clamp(1.65rem, 2.75vw, 3rem); }
 .journal-teaser p { max-width: 37ch; }
 
-.home-page .shop-info { margin-top: 0; padding-block: calc(var(--home-section-start) + var(--home-shelf-extra-space, 0px)) var(--home-section-end); border: 0; background: linear-gradient(180deg, var(--journal-surface) 0, var(--closing-surface) 85%); }
+.home-page .shop-info { margin-top: 0; padding-block: var(--home-section-start) var(--home-section-end); border: 0; background: linear-gradient(180deg, var(--journal-surface) 0, var(--closing-surface) 85%); }
 .home-shop-heading h2 { font-size: clamp(1.85rem, 3.4vw, 3.1rem); line-height: 1.05; letter-spacing: -.025em; }
 .home-shop-heading > a { align-self: end; }
 .home-visit-layout { align-items: stretch; border-top: 1px solid var(--home-accent-edge); padding-top: clamp(16px, 2.3vw, 30px); }
@@ -312,7 +310,7 @@ dialog.bookshelf-drawer { inset: 14px 14px 14px auto; margin: 0; width: min(450p
 
 #root:has(.home-page) .expanded-footer {
   grid-template-columns: minmax(0, .9fr) minmax(0, 1.2fr) minmax(0, .45fr); align-items: start;
-  gap: clamp(30px, 4vw, 58px); padding-block: calc(var(--home-section-start) + var(--home-shelf-extra-space, 0px)) 24px; margin: 0;
+  gap: clamp(30px, 4vw, 58px); padding-block: var(--home-section-start) 24px; margin: 0;
   background: var(--closing-surface); border-color: var(--home-accent-edge);
 }
 #root:has(.home-page) .expanded-footer .logo-fold { background: var(--home-accent); }

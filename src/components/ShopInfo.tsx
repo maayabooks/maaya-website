@@ -106,10 +106,10 @@ export function ShopInfo({ detailed = false, data = content, showCourier = true,
   const storyLink = !detailed && <Link href="/about" className={homeLayout ? 'home-inline-link' : 'text-button'}>{data.storyLink}<ArrowRight size={17} aria-hidden="true" /></Link>
   return <section id="shop-info" className={homeLayout ? 'shop-info home-section' : 'shop-info'} aria-labelledby="shop-info-title">
     {homeLayout ? <>
-      <header className="home-section-heading home-shop-heading" data-scroll-reveal>
+      <header className="home-section-heading home-shop-heading" data-scroll-reveal={detailed ? undefined : true}>
         <div>
-          <div className="eyebrow">{data.eyebrow}</div>
-          <h2 id="shop-info-title">{data.title}</h2>
+          <div className="eyebrow" data-scroll-reveal={detailed || undefined}>{data.eyebrow}</div>
+          <h2 id="shop-info-title" data-scroll-reveal={detailed || undefined}>{data.title}</h2>
         </div>
         {storyLink}
       </header>

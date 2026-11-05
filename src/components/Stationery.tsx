@@ -3,12 +3,10 @@ import { ArrowRight, ArrowUpRight, ArrowUp, Package, Pencil, Paperclip, Scissors
 import { AnimatePresence, MotionConfig, useReducedMotion } from 'motion/react'
 import { SiteLink as Link } from './SiteLink'
 import { Overlay } from './Overlay'
+import { ShopHighlights } from './StorefrontExtras'
 import { stationery as copy } from '../content'
 import { observeScrollReveals } from '../lib/scroll-reveal'
 
-export function StationeryCard() {
-  return <aside className="stationery-promo"><div><span className="eyebrow">{copy.promo.eyebrow}</span><h2>{copy.promo.title}</h2><p>{copy.promo.text}</p></div><Link href="/stationery">{copy.promo.link}<ArrowUpRight size={20} /></Link></aside>
-}
 function LineBreaks({ children }: { children: string }) {
   return <>{children.split('\n').map((line, index) => <span key={index}>{index > 0 && <br />}{line}</span>)}</>
 }
@@ -114,6 +112,7 @@ export function Stationery() {
       <section className="stationery-lists stationery-section"><Reveal><span className="stationery-kicker">{copy.lists.eyebrow}</span><h2><LineBreaks>{copy.lists.title}</LineBreaks></h2></Reveal><div className="stationery-use-cases">{copy.lists.items.map((item, index) => <article key={index}><span className="stationery-use-number">0{index + 1}<CornerDownRight size={27} /></span><span className="stationery-kicker">{item.tag}</span><h3>{item.title}</h3><p>{item.text}</p></article>)}</div></section>
       <section id="stationery-visit" className="stationery-visit stationery-section"><Reveal><span className="stationery-kicker">{copy.visit.eyebrow}</span><h2><LineBreaks>{copy.visit.title}</LineBreaks></h2><p>{copy.visit.text}</p><div className="stationery-contact-pending"><span aria-hidden="true">↗</span><p>{copy.visit.pending}</p></div></Reveal><Reveal className="stationery-list-wrap"><div className="stationery-list"><div className="stationery-list-tape" /><strong>{copy.visit.checklistTitle}</strong>{copy.visit.checklist.map(item => <span key={item}><Check size={18} />{item}</span>)}<p>{copy.visit.note}</p><span className="stationery-list-signature">{copy.brand.name} ↗</span></div></Reveal></section>
       <StationeryShopDetails />
+      <ShopHighlights shop="stationery" />
     </main>
     <footer className="stationery-footer"><div className="stationery-footer-top"><div><Link className="stationery-logo" href="/stationery" aria-label={copy.brand.homeLabel}>{logo}</Link><p>{copy.footer.tagline}</p></div><nav aria-label="Stationery footer navigation">{links.map(link => <a key={link.href} href={link.href}>{link.label}</a>)}</nav><div className="stationery-footer-sister"><span>{copy.footer.sister}</span><Link href="/collection">{copy.footer.books}<ArrowUpRight size={18} /></Link></div></div><div className="stationery-footer-bottom"><span>© {new Date().getFullYear()} {copy.footer.copyright}</span><a href="#stationery-top">{copy.footer.top}<ArrowUp size={16} /></a></div></footer>
   </div></MotionConfig>

@@ -19,32 +19,23 @@ export function ShopContents() {
     if (!contents || !hero || !sections.length) return
     const shell = contents.closest<HTMLElement>('#root')
     const bestsellers = sections[0]
-    const shelf = bestsellers.querySelector('.best-seller-layout')
-    const shelfHeading = bestsellers.querySelector('.home-section-heading')
-    const matchSectionGap = () => {
-      if (!shelf) return
-      const shelfEnd = shelf.getBoundingClientRect().bottom
-      const sectionEnd = bestsellers.getBoundingClientRect().bottom
-      const padding = Number.parseFloat(getComputedStyle(bestsellers).paddingBottom) || 0
-      // The full-height shelf can leave extra space below its centered content.
-      shell?.style.setProperty('--home-shelf-extra-space', `${Math.max(0, sectionEnd - shelfEnd - padding)}px`)
-    }
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
     let navProgress = 0
     let frame = 0
     const update = () => {
       frame = 0
       const headerHeight = Number.parseFloat(getComputedStyle(contents).top) || 0
-      const heroBottom = hero.getBoundingClientRect().bottom
+      const navHeight = headerHeight + contents.offsetHeight
+      const distanceToShelf = bestsellers.getBoundingClientRect().top - navHeight
       const nextProgress = reducedMotion.matches || headerHeight === 0
-        ? Number(heroBottom <= 1)
-        : Math.max(0, Math.min(1, (headerHeight - heroBottom) / headerHeight))
+        ? Number(distanceToShelf <= 1)
+        : Math.max(0, Math.min(1, 1 - (distanceToShelf - 1) / headerHeight))
       if (nextProgress !== navProgress) {
         if ((nextProgress > 0) !== (navProgress > 0)) setPinned(nextProgress > 0)
         navProgress = nextProgress
         shell?.style.setProperty('--pinned-nav-progress', String(navProgress))
       }
-      const readingLine = headerHeight + contents.offsetHeight + Math.min(72, innerHeight * .08)
+      const readingLine = navHeight + Math.min(72, innerHeight * .08)
       const bounds = sections.map(section => section.getBoundingClientRect())
       const maxScroll = document.documentElement.scrollHeight - innerHeight
       const reachedEnd = maxScroll > 0 && window.scrollY >= maxScroll - 2
@@ -57,24 +48,19 @@ export function ShopContents() {
     }
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update) }
     update()
-    const onResize = () => { matchSectionGap(); schedule() }
-    matchSectionGap()
-    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(onResize)
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule)
     resize?.observe(hero)
     resize?.observe(bestsellers)
-    if (shelf) resize?.observe(shelf)
-    if (shelfHeading) resize?.observe(shelfHeading)
     window.addEventListener('scroll', schedule, { passive: true })
-    window.addEventListener('resize', onResize)
+    window.addEventListener('resize', schedule)
     reducedMotion.addEventListener('change', schedule)
     return () => {
       cancelAnimationFrame(frame)
       resize?.disconnect()
       window.removeEventListener('scroll', schedule)
-      window.removeEventListener('resize', onResize)
+      window.removeEventListener('resize', schedule)
       reducedMotion.removeEventListener('change', schedule)
       shell?.style.removeProperty('--pinned-nav-progress')
-      shell?.style.removeProperty('--home-shelf-extra-space')
     }
   }, [])
 

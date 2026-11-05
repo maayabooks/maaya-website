@@ -1,9 +1,9 @@
 const targets = [
-  ':scope > :not(.home-section, .scene-hero, .shop-contents, .browse-page, .journal-index, .article-page, .full-book, .related, .our-story)',
+  ':scope > :not(.home-section, .bookshop-trust, .shop-highlights, .scene-hero, .shop-contents, .browse-page, .journal-index, .page-heading, .article-page, .full-book, .related, .our-story)',
   '[data-scroll-reveal]',
   '.browse-heading > *, .category-section-marker, .category-inquiry, .book-card, .full-book > *, .related > h2',
-  '.article-byline, .journal-article-photo, .article-body > p, .article-companion',
-  '.journal-editorial, .journal-teaser, .journal-more > h2, .journal-card',
+  '.article-byline, .journal-article-photo, .article-body > p, .page-heading > *',
+  '.home-page .journal-editorial, .journal-teaser, .journal-more > h2, .journal-card',
   '.values-grid > div, .shop-info .shop-intro > :first-child',
   '.shop-info :is(.shop-detail-block, .shop-map, .shop-map-art, .shop-courier)',
 ].join(', ')

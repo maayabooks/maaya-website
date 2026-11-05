@@ -89,6 +89,8 @@ describe('bookshop journeys', () => {
     expect(screen.queryByRole('link', { name: /My bookshelf/ })).toBeNull()
     expect(document.title).toBe(stationery.metadata.title)
     expect(screen.getByRole('heading', { name: stationery.shop.title })).toBeTruthy()
+    expect(within(screen.getByRole('region', { name: 'What our customers say' })).getAllByText('Sample review')).toHaveLength(2)
+    expect(screen.getByRole('link', { name: 'Visit Margin Bookshop' }).getAttribute('href')).toBe('/')
     const showcase = screen.getByRole('region', { name: stationery.showcase.title })
     expect(within(showcase).getAllByRole('article')).toHaveLength(8)
     for (const item of stationery.showcase.items) expect(within(showcase).getByRole('heading', { name: item.name })).toBeTruthy()
@@ -337,7 +339,7 @@ describe('bookshop journeys', () => {
     expect(HTMLElement.prototype.scrollIntoView).not.toHaveBeenCalled()
   })
 
-  it('shows shop contacts directly above the footer without the service cards', () => {
+  it('shows the trust strip and closes with shop contacts, reviews, and a stationery teaser', () => {
     render(<App />)
     const page = document.getElementById('page-content')!
     const sections = [...page.children].map(element => element.className)
@@ -346,6 +348,18 @@ describe('bookshop journeys', () => {
     const contents = page.querySelector('.shop-contents')!
     expect([...contents.querySelectorAll('a')].map(link => link.getAttribute('href'))).toEqual(['#bookshop-scenes', ...destinations.map(id => '#' + id)])
     expect(sections).not.toContain('home-lists')
+    const trustStrip = screen.getByRole('list', { name: 'About shopping at Margin' })
+    expect(trustStrip.closest('.bookshop-trust')?.previousElementSibling?.id).toBe('bookshop-scenes')
+    expect(within(trustStrip).getAllByRole('listitem')).toHaveLength(3)
+    const reviews = screen.getByRole('region', { name: 'What readers say' })
+    expect(reviews.parentElement?.previousElementSibling?.id).toBe('shop-info')
+    expect(within(reviews).getAllByText('Sample review')).toHaveLength(2)
+    expect(within(reviews).getByRole('img', { name: '5 out of 5 stars' })).toBeTruthy()
+    expect(reviews.querySelector('figure[aria-hidden="false"]')?.textContent).toContain('Bookshop visitor')
+    fireEvent.click(within(reviews).getByRole('button', { name: 'Next review' }))
+    expect(within(reviews).getByRole('img', { name: '4 out of 5 stars' })).toBeTruthy()
+    expect(reviews.querySelector('figure[aria-hidden="false"]')?.textContent).toContain('Book enquiry')
+    expect(screen.getByRole('link', { name: stationery.promo.link }).getAttribute('href')).toBe('/stationery')
     expect(document.querySelector('.closing, .manifesto')).toBeNull()
     expect(page.hasAttribute('inert')).toBe(false)
     const shop = within(document.querySelector<HTMLElement>('.shop-info')!)

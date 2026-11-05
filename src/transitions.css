@@ -14,7 +14,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   #page-content:not(.home-page) { animation: page-arrive 680ms ease-out; }
-  #page-content :is(.browse-heading h1, .page-heading h1, .our-story-opening h1, .full-book-copy h1) {
+  #page-content :is(.browse-heading h1, .full-book-copy h1) {
     animation: page-heading-arrive 720ms cubic-bezier(.22, .72, .28, 1);
   }
 }

@@ -11,38 +11,38 @@ export function OurStory() {
 
   return <div className="our-story">
     <header className="our-story-spread our-story-opening">
-      <div className="our-story-copy" data-scroll-reveal>
-        <div className="eyebrow">{pages.about.label}</div>
-        <h1>{pages.about.title}</h1>
-        <p>{withBrand(opening)}</p>
+      <div className="our-story-copy">
+        <div className="eyebrow" data-scroll-reveal>{pages.about.label}</div>
+        <h1 data-scroll-reveal>{pages.about.title}</h1>
+        <p data-scroll-reveal>{withBrand(opening)}</p>
       </div>
       <img data-scroll-reveal src={publicPath('/margin-shop-counter.webp')} alt="Two books and a paper-wrapped parcel on a sunlit bookshop counter" fetchPriority="high" />
     </header>
 
     <section className="our-story-spread our-story-spread-reversed" aria-labelledby="story-invitation-title">
-      <div className="our-story-copy" data-scroll-reveal>
-        <div className="eyebrow">{shop.chapters[0]?.label}</div>
-        <h2 id="story-invitation-title">{about.story.title.join(' ')}</h2>
-        {invitation && <p>{withBrand(invitation)}</p>}
+      <div className="our-story-copy">
+        <div className="eyebrow" data-scroll-reveal>{shop.chapters[0]?.label}</div>
+        <h2 data-scroll-reveal id="story-invitation-title">{about.story.title.join(' ')}</h2>
+        {invitation && <p data-scroll-reveal>{withBrand(invitation)}</p>}
       </div>
       <img data-scroll-reveal src={publicPath('/margin-daylight.webp')} alt="An open book on a wooden bench shaded by ferns" loading="lazy" decoding="async" />
     </section>
 
     <section className="our-story-spread" aria-labelledby="story-today-title">
-      <div className="our-story-copy" data-scroll-reveal>
-        <div className="eyebrow">{shop.chapters[1]?.label}</div>
-        <h2 id="story-today-title">{shop.chapters[1]?.title ?? 'A shelf to make your own.'}</h2>
-        {shopToday && <p>{withBrand(shopToday)}</p>}
-        <Link className="home-inline-link" href="/collection">{about.story.linkLabel}<ArrowRight size={16} aria-hidden="true" /></Link>
+      <div className="our-story-copy">
+        <div className="eyebrow" data-scroll-reveal>{shop.chapters[1]?.label}</div>
+        <h2 data-scroll-reveal id="story-today-title">{shop.chapters[1]?.title ?? 'A shelf to make your own.'}</h2>
+        {shopToday && <p data-scroll-reveal>{withBrand(shopToday)}</p>}
+        <Link data-scroll-reveal className="home-inline-link" href="/collection">{about.story.linkLabel}<ArrowRight size={16} aria-hidden="true" /></Link>
       </div>
       <img data-scroll-reveal src={publicPath('/margin-journal-desk.webp')} alt="An open notebook with a fountain pen on a desk by the window" loading="lazy" decoding="async" />
     </section>
 
     <ShopInfo homeLayout detailed />
     <section className="faq" aria-labelledby="story-faq-title">
-      <div data-scroll-reveal>
-        <div className="eyebrow">{about.faq.eyebrow}</div>
-        <h2 id="story-faq-title">{about.faq.title}</h2>
+      <div>
+        <div className="eyebrow" data-scroll-reveal>{about.faq.eyebrow}</div>
+        <h2 data-scroll-reveal id="story-faq-title">{about.faq.title}</h2>
       </div>
       <div>{about.faq.items.map(({ question, answer }) => <details key={question} data-scroll-reveal>
         <summary>{question}<span aria-hidden="true">+</span></summary>
