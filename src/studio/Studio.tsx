@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react'
+import { LoaderCircle, Upload } from 'lucide-react'
+import { ThemeToggle } from '../components/ThemeToggle'
 import { BooksWorkspace } from './BooksWorkspace'
 import { JournalWorkspace } from './JournalWorkspace'
 import { HeroWorkspace } from './HeroWorkspace'
 import { publicPath } from '../lib/site-url'
 import { StudioDrafts, type PrepareSave } from './StudioForm'
-import type { Documents, JournalUpload, StudioContent } from './types'
+import type { Documents, StudioUpload, StudioContent } from './types'
 import styles from './Studio.module.css'
 
 export const workspaces = [
@@ -15,22 +17,37 @@ export const workspaces = [
 export type Workspace = (typeof workspaces)[number]['id']
 export type StudioTheme = 'system' | 'light' | 'dark'
 
+const systemThemeQuery = '(prefers-color-scheme: dark)'
+const systemThemeIsDark = () => window.matchMedia(systemThemeQuery).matches
+const initialSystemThemeIsDark = () => false
+function subscribeToSystemTheme(onChange: () => void) {
+  const query = window.matchMedia(systemThemeQuery)
+  query.addEventListener('change', onChange)
+  return () => query.removeEventListener('change', onChange)
+}
+
 function workspacePath(workspace: Workspace) {
   return publicPath('/studio/' + workspace)
 }
 
 export function Studio({ workspace, initialTheme = 'system' }: { workspace: Workspace; initialTheme?: StudioTheme }) {
+  const [journalEntry, setJournalEntry] = useState<string | null>(null)
   const [theme, setTheme] = useState(initialTheme)
+  const prefersDark = useSyncExternalStore(subscribeToSystemTheme, systemThemeIsDark, initialSystemThemeIsDark)
+  const isDark = theme === 'dark' || (theme === 'system' && prefersDark)
   const [data, setData] = useState<StudioContent>()
   const currentData = useRef<StudioContent | undefined>(undefined)
   const [busy, setBusy] = useState(false)
   const saving = useRef(false)
+  const [publishing, setPublishing] = useState(false)
+  const publishInProgress = useRef(false)
   const [status, setStatus] = useState('')
   const drafts = useRef(new Map<string, PrepareSave>())
   const bypassUnload = useRef(false)
   const dialog = useRef<HTMLDialogElement>(null)
   const [pending, setPending] = useState<{ action: () => void; formId?: string } | null>(null)
   const api = publicPath('/api/studio')
+  const publishApi = api + '/publish'
   const title = workspaces.find(item => item.id === workspace)?.label
 
   useEffect(() => {
@@ -55,13 +72,19 @@ export function Studio({ workspace, initialTheme = 'system' }: { workspace: Work
       bypassUnload.current = true
       window.location.reload()
     }
+    const pageHide = (event: PageTransitionEvent) => {
+      if (event.persisted || bypassUnload.current || !currentData.current) return
+      void requestPublish(publishApi).catch(() => {})
+    }
     window.addEventListener('beforeunload', beforeUnload)
     window.addEventListener('pageshow', pageShow)
+    window.addEventListener('pagehide', pageHide)
     return () => {
       window.removeEventListener('beforeunload', beforeUnload)
       window.removeEventListener('pageshow', pageShow)
+      window.removeEventListener('pagehide', pageHide)
     }
-  }, [])
+  }, [publishApi])
 
   useEffect(() => {
     if (pending && !dialog.current?.open) dialog.current?.showModal()
@@ -73,7 +96,7 @@ export function Studio({ workspace, initialTheme = 'system' }: { workspace: Work
   }, [])
 
   function guard(action: () => void, formId?: string) {
-    if (saving.current) return
+    if (saving.current || publishInProgress.current) return
     if (formId ? drafts.current.has(formId) : drafts.current.size) setPending({ action, formId })
     else action()
   }
@@ -102,7 +125,7 @@ export function Studio({ workspace, initialTheme = 'system' }: { workspace: Work
     pending.action()
   }
 
-  async function save<Key extends keyof Documents>(name: Key, update: Documents[Key] | ((current: Documents[Key]) => Documents[Key]), upload?: JournalUpload) {
+  async function save<Key extends keyof Documents>(name: Key, update: Documents[Key] | ((current: Documents[Key]) => Documents[Key]), upload?: StudioUpload[]) {
     const data = currentData.current
     if (!data || saving.current) return false
     saving.current = true
@@ -131,31 +154,62 @@ export function Studio({ workspace, initialTheme = 'system' }: { workspace: Work
     }
   }
 
+  async function saveAndPublish() {
+    if (saving.current || publishInProgress.current) return
+    const submits = [...drafts.current.values()].map(prepare => prepare())
+    if (submits.some(submit => !submit)) {
+      setStatus('Complete the required fields before publishing.')
+      return
+    }
+    publishInProgress.current = true
+    setPublishing(true)
+    try {
+      for (const submit of submits) if (!await submit?.()) return
+      setStatus('Committing and pushing content…')
+      setStatus(await requestPublish(publishApi))
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not publish. Your saved content is still local.')
+    } finally {
+      publishInProgress.current = false
+      setPublishing(false)
+    }
+  }
+
   return <div className={styles.studio} data-studio-theme={theme}>
     <header className={styles.header}>
       <a className={styles.homeLink} href={workspacePath('journal')} onClick={follow}>Margin Studio</a>
       <nav aria-label="Studio workspaces">
         {workspaces.map(item => <a key={item.id} href={workspacePath(item.id)} onClick={follow} aria-current={workspace === item.id ? 'page' : undefined}>{item.label}</a>)}
       </nav>
-      <label className={styles.theme}>Theme
-        <select value={theme} onChange={event => {
-          const preference = event.target.value as StudioTheme
-          setTheme(preference)
-          document.cookie = 'marginStudioTheme=' + preference + '; Path=' + publicPath('/studio') + '; Max-Age=31536000; SameSite=Lax'
-        }}>
-          <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
-        </select>
-      </label>
+      <div className={styles.headerActions}>
+        <button type="button" className={styles.saveButton + ' ' + styles.publishButton} aria-label="Save, commit & push"
+          disabled={!data || busy || publishing} onClick={() => void saveAndPublish()}>
+          <Upload size={16} aria-hidden="true" />
+          <span className={styles.publishFull}>Save, commit &amp; push</span><span className={styles.publishShort}>Publish</span>
+        </button>
+        <ThemeToggle className={styles.themeToggle} theme={isDark ? 'dark' : 'light'}
+          label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+          onToggle={() => {
+            const preference = isDark ? 'light' : 'dark'
+            setTheme(preference)
+            document.cookie = 'marginStudioTheme=' + preference + '; Path=' + publicPath('/studio') + '; Max-Age=31536000; SameSite=Lax'
+          }} />
+      </div>
     </header>
-    <main className={styles.content}>
-    <h1>{title}</h1>
-    <p className={styles.status} role="status">{status || (!data ? 'Loading content…' : '')}</p>
+    <main className={styles.content} data-awaiting-content={!data || undefined}>
+    {!data ? (
+      status ? <p className={styles.contentState} role="alert">{status}</p>
+        : <div className={styles.contentState} role="status"><LoaderCircle className={styles.loadingIcon} size={28} aria-hidden="true" /><span>Loading content…</span></div>
+    ) : <>
+      {workspace === 'journal' && journalEntry === null && <h1>{title}</h1>}
+      <p className={styles.status} role="status">{status}</p>
+    </>}
     {data && <StudioDrafts.Provider value={{ track, guard, has: id => drafts.current.has(id) }}>
-      <fieldset className={styles.workspace} disabled={busy}>
+      <fieldset className={styles.workspace} disabled={busy || publishing}>
         <legend className={styles.visuallyHidden}>{title} workspace</legend>
-        {workspace === 'books' && <BooksWorkspace catalogue={data.catalog.document} save={document => save('catalog', document)} />}
-        {workspace === 'journal' && <JournalWorkspace catalogue={data.catalog.document} journal={data.journal.document} revision={data.journal.revision} feature={data.home.document.journal} save={(document, upload) => save('journal', document, upload)} />}
-        {workspace === 'hero' && <HeroWorkspace catalogue={data.catalog.document} home={data.home.document} save={document => save('home', document)} />}
+        {workspace === 'books' && <BooksWorkspace catalogue={data.catalog.document} save={(document, upload) => save('catalog', document, upload)} />}
+        {workspace === 'journal' && <JournalWorkspace slug={journalEntry} select={setJournalEntry} journal={data.journal.document} revision={data.journal.revision} feature={data.home.document.journal} save={(document, upload) => save('journal', document, upload)} />}
+        {workspace === 'hero' && <HeroWorkspace catalogue={data.catalog.document} home={data.home.document} revision={data.home.revision} save={(document, upload) => save('home', document, upload)} />}
       </fieldset>
     </StudioDrafts.Provider>}
     <dialog ref={dialog} className={styles.dialog} aria-labelledby="studio-unsaved-title" onCancel={event => {
@@ -172,4 +226,11 @@ export function Studio({ workspace, initialTheme = 'system' }: { workspace: Work
     </dialog>
     </main>
   </div>
+}
+
+async function requestPublish(api: string) {
+  const response = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true })
+  const result = await response.json()
+  if (!response.ok) throw new Error(result.error ?? 'Could not publish. Your saved content is still local.')
+  return String(result.message)
 }

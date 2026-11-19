@@ -1,5 +1,33 @@
 import { createHash } from 'node:crypto'
-import { configuration, readBundle, saveContentDocument } from './content-repo.mjs'
+import { configuration, publishContent, readBundle, saveContentDocument } from './content-repo.mjs'
+
+export function publishStudioContent() {
+  return publishContent(configuration(), { skipUnchanged: true })
+}
+
+export async function handleStudioPublish(req, res, origin) {
+  const respond = (status, body) => {
+    res.writeHead(status, { 'Cache-Control': 'no-store', 'Content-Type': 'application/json' })
+    res.end(JSON.stringify(body))
+  }
+  if (req.headers.host !== new URL(origin).host) return respond(404, { error: 'Studio is available on the local address.' })
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST')
+    return respond(405, { error: 'Method unavailable.' })
+  }
+  if (req.headers.origin !== origin || req.headers['content-type']?.split(';')[0] !== 'application/json') {
+    return respond(403, { error: 'Open Studio on the local address before publishing.' })
+  }
+  req.resume()
+  try {
+    const result = await publishStudioContent()
+    console.log('[Studio] ' + result.message)
+    return respond(200, result)
+  } catch (error) {
+    console.error('[Studio] Publish failed: ' + error.message)
+    return respond(409, { error: error.message })
+  }
+}
 
 export async function readStudioContent() {
   const files = await readBundle(configuration().checkout)
@@ -28,9 +56,9 @@ export async function handleStudioContent(req, res, origin) {
     let size = 0
     for await (const chunk of req.iterator({ destroyOnReturn: false })) {
       size += chunk.length
-      if (size > 4 * 1024 * 1024) {
+      if (size > 7 * 1024 * 1024) {
         req.resume()
-        return respond(413, { error: 'Document exceeds the 4 MB request limit.' })
+        return respond(413, { error: 'Document exceeds the 7 MB request limit.' })
       }
       chunks.push(chunk)
     }

@@ -10,8 +10,8 @@ import { root, names, contentRepository } from './content-paths.mjs'
 export { root, names }
 const execute = promisify(execFile)
 const digest = data => createHash('sha256').update(data).digest('hex')
-const journalImageLimit = 2 * 1024 * 1024
-function journalImageExtension(bytes) {
+const studioImageLimit = 2 * 1024 * 1024
+function studioImageExtension(bytes) {
   if (bytes.subarray(0, 3).toString('hex') === 'ffd8ff') return 'jpg'
   if (bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a') return 'png'
   if (bytes.subarray(0, 4).toString() === 'RIFF' && bytes.subarray(8, 12).toString() === 'WEBP') return 'webp'
@@ -44,6 +44,15 @@ async function regularRead(base, relative) {
   return fs.readFile(current)
 }
 // Only these JSONs and manifest-referenced images cross the repository boundary.
+function journalImagePaths(journal) {
+  return new Set(journal.articles.flatMap(({ image, author }) => [image?.path, author?.image]).filter(Boolean))
+}
+function studioImagePaths(content) {
+  const paths = journalImagePaths(content.journal)
+  for (const { image } of Object.values(content.home.scenes?.copy ?? {})) if (image) paths.add(image.path)
+  for (const image of Object.values(content.catalog.bookCoverImages ?? {})) paths.add(image)
+  return paths
+}
 export async function readBundle(directory, website = false) {
   const contentDir = website ? '.cache/content' : 'content'
   const coverDir = website ? 'public/book-covers' : 'book-covers'
@@ -66,13 +75,12 @@ export async function readBundle(directory, website = false) {
     if (image.length > 5 * 1024 * 1024) throw new Error('Cover exceeds 5 MB: ' + record.path)
     files.set(record.path, image)
   }
-  for (const { image } of content.journal.articles) {
-    if (!image || files.has(image.path)) continue
-    const bytes = await regularRead(directory, (website ? 'public/' : '') + image.path)
-    if (bytes.length > journalImageLimit || image.path !== 'journal-images/' + digest(bytes) + '.' + journalImageExtension(bytes)) {
-      throw new Error('Invalid journal image: ' + image.path)
+  for (const imagePath of studioImagePaths(content)) {
+    const bytes = await regularRead(directory, (website ? 'public/' : '') + imagePath)
+    if (bytes.length > studioImageLimit || path.posix.basename(imagePath) !== digest(bytes) + '.' + studioImageExtension(bytes)) {
+      throw new Error('Invalid Studio image: ' + imagePath)
     }
-    files.set(image.path, bytes)
+    files.set(imagePath, bytes)
   }
   return files
 }
@@ -113,24 +121,38 @@ export async function saveContentDocument(name, document, revision, config = con
     if (digest(files.get(relative)) !== revision) return null
     const content = Object.fromEntries(names.map(key => [key, JSON.parse(files.get('content/' + key + '.json'))]))
     const updated = new Map()
-    if (upload) {
-      if (name !== 'journal' || typeof upload.base64 !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(upload.base64)) {
-        throw new Error('Choose a JPEG, PNG or WebP journal image.')
+    const uploads = Array.isArray(upload) ? upload : upload ? [upload] : []
+    if (uploads.length > (name === 'journal' ? 2 : 1)) throw new Error('Too many images in one save.')
+    for (const item of uploads) {
+      const heroUpload = name === 'home' && item?.target === 'hero'
+      const coverUpload = name === 'catalog' && item?.target === 'book-cover' && typeof item.bookId === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.bookId)
+      const journalUpload = name === 'journal' && (!item?.target || ['article', 'author'].includes(item.target))
+      if ((!heroUpload && !journalUpload && !coverUpload) || typeof item?.base64 !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(item.base64)) {
+        throw new Error('Choose a JPEG, PNG or WebP image.')
       }
-      const image = Buffer.from(upload.base64, 'base64')
-      const extension = journalImageExtension(image)
-      if (!extension || image.length > journalImageLimit) throw new Error('Journal images must be JPEG, PNG or WebP and no larger than 2 MB.')
-      const article = document.articles?.find(entry => entry.slug === upload.slug)
-      if (!article) throw new Error('Choose an article for the uploaded image.')
-      const imagePath = 'journal-images/' + digest(image) + '.' + extension
-      article.image = { path: imagePath, alt: upload.alt }
+      const image = Buffer.from(item.base64, 'base64')
+      const extension = studioImageExtension(image)
+      if (!extension || image.length > studioImageLimit) throw new Error('Images must be JPEG, PNG or WebP and no larger than 2 MB.')
+      const imagePath = (coverUpload ? 'studio-book-covers/' : heroUpload ? 'hero-images/' : 'journal-images/') + digest(image) + '.' + extension
+      if (coverUpload) {
+        document.bookCoverImages = { ...document.bookCoverImages, [item.bookId]: imagePath }
+      } else if (heroUpload) {
+        const scene = Object.hasOwn(document.scenes?.copy ?? {}, item.slug) && document.scenes.copy[item.slug]
+        if (!scene || !document.scenes.featured?.includes(item.slug)) throw new Error('Choose a Hero slide for the uploaded image.')
+        scene.image = { path: imagePath, alt: item.alt }
+      } else {
+        const article = document.articles?.find(entry => entry.slug === item.slug)
+        if (!article) throw new Error('Choose an article for the uploaded image.')
+        if (item.target === 'author') article.author = { ...article.author, image: imagePath }
+        else article.image = { path: imagePath, alt: item.alt }
+      }
       updated.set(imagePath, image)
     }
     content[name] = document
     const errors = validateContent(content)
     if (errors.length) throw new Error(errors.slice(0, 6).join('\n'))
-    for (const { image } of content.journal.articles) {
-      if (image && !files.has(image.path) && !updated.has(image.path)) throw new Error('Upload the image before attaching it to an article.')
+    for (const imagePath of studioImagePaths(content)) {
+      if (!files.has(imagePath) && !updated.has(imagePath)) throw new Error('Upload the image before attaching it to Studio content.')
     }
     const bytes = Buffer.from(JSON.stringify(document, null, 2) + '\n')
     updated.set(relative, bytes)
@@ -144,7 +166,7 @@ export async function saveContentDocument(name, document, revision, config = con
     } catch {
       // The source save already succeeded. The snapshot can be regenerated.
     }
-    return { revision: digest(bytes), snapshotUpdated, ...(upload ? { document } : {}) }
+    return { revision: digest(bytes), snapshotUpdated, ...(uploads.length ? { document } : {}) }
   })
 }
 async function checkout(config) {
@@ -183,14 +205,20 @@ export async function pullContent(config) {
     return { revision: await git(config.checkout, ['rev-parse', 'HEAD']) }
   })
 }
-export async function publishContent(config) {
+export async function publishContent(config, { skipUnchanged = false } = {}) {
   if (!config.repo) throw new Error('Content remote is not configured. Set CONTENT_REPO_URL when the new repository is ready.')
   return locked(config, async () => {
     await checkout(config)
     const files = await readBundle(config.checkout)
+    const branchRef = 'refs/heads/' + config.branch
+    const remoteRef = 'refs/remotes/origin/' + config.branch
+    const head = await git(config.checkout, ['for-each-ref', '--format=%(objectname)', branchRef])
+    if (skipUnchanged && head && head === await git(config.checkout, ['for-each-ref', '--format=%(objectname)', remoteRef])
+      && !await git(config.checkout, ['status', '--porcelain', '--', ...files.keys()])) {
+      return { revision: head, message: 'Content is already up to date.' }
+    }
     await git(config.checkout, ['fetch', 'origin'])
-    const remote = await git(config.checkout, ['for-each-ref', '--format=%(objectname)', 'refs/remotes/origin/' + config.branch])
-    const head = await git(config.checkout, ['for-each-ref', '--format=%(objectname)', 'refs/heads/' + config.branch])
+    const remote = await git(config.checkout, ['for-each-ref', '--format=%(objectname)', remoteRef])
     if (remote && (!head || await git(config.checkout, ['merge-base', head, remote]) !== remote)) throw new Error('Remote content changed. Reconcile it in the content repository before publishing; no force-push is performed.')
     // Publish only the content bundle, never unrelated staged files or secrets.
     const allowed = new Set(files.keys())
@@ -199,7 +227,7 @@ export async function publishContent(config) {
     await git(config.checkout, ['add', '--', ...files.keys()])
     if (await git(config.checkout, ['diff', '--cached', '--name-only'])) await git(config.checkout, ['commit', '-m', 'Update store content'])
     if (!head && !await git(config.checkout, ['for-each-ref', '--format=%(objectname)', 'refs/heads/' + config.branch])) throw new Error('There is no content to publish.')
-    await git(config.checkout, ['push', 'origin', 'HEAD:refs/heads/' + config.branch])
+    await git(config.checkout, ['push', 'origin', 'HEAD:' + branchRef])
     await generate(config)
     return { revision: await git(config.checkout, ['rev-parse', 'HEAD']), message: 'Content pushed. The website rebuild runs when the content dispatch workflow is configured.' }
   })

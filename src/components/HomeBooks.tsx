@@ -1,9 +1,9 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { books, findBook, type Book } from '../books'
+import { books, publisherBookDetails, findBook, type Book } from '../books'
 import { categories } from '../categories'
 import { type HomeCategoryId } from '../home-categories'
-import { homeShelfPicks, type PublisherBook } from '../home-shelf-picks'
+import { homeShelfPicks, publisherBookWithDetails, type PublisherBook } from '../home-shelf-picks'
 import { format, ui } from '../content'
 import { buildShelfInquiryUrls } from '../lib/availability'
 import { observeScrollReveals } from '../lib/scroll-reveal'
@@ -32,7 +32,7 @@ export function HomeBooks({ activeId, shelfCategories, onCategoryChange, onPrevi
   const featured = featuredBookIds.flatMap(id => matching.find(book => book.id === id) ?? [])
   const relatedId = relatedPicks[activeId]
   const related = relatedId && !matching.some(book => book.id === relatedId) ? findBook(relatedId) : undefined
-  const picks = [...featured, ...(catalogueCategory?.books ?? []), ...matching, ...(homeShelfPicks[activeId as HomeCategoryId] ?? []), ...(related ? [related] : [])]
+  const picks = [...featured, ...(catalogueCategory?.books ?? []), ...matching, ...(homeShelfPicks[activeId as HomeCategoryId] ?? []).map(book => publisherBookWithDetails(book, publisherBookDetails)), ...(related ? [related] : [])]
   const shelf = [...new Map(picks.map(book => [book.id, book])).values()].slice(0, 6)
   const showPrices = shelf.every(book => hasBookPrice(book.id))
   const track = useRef<HTMLUListElement>(null)

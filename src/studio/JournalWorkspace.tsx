@@ -1,80 +1,82 @@
-import { useEffect, useState } from 'react'
+import { ArrowLeft, House, ImageIcon, Plus } from 'lucide-react'
+import { defaultJournalAuthor, JournalArticleView } from '../components/JournalArticleView'
+import { JournalFeature } from '../components/JournalIndex'
+import { useState } from 'react'
 import type { JournalArticle } from '../editorial'
 import { publicPath } from '../lib/site-url'
-import { field, slugPattern, type Catalogue, type Homepage, type Journal, type JournalUpload } from './types'
+import { field, slugPattern, type Homepage, type Journal, type JournalUpload } from './types'
 import { StudioForm, useStudioDrafts } from './StudioForm'
+import { StudioImageField, readImage } from './StudioImageField'
 import styles from './Studio.module.css'
-
-const imageTypes = ['image/jpeg', 'image/png', 'image/webp']
-const imageLimit = 2 * 1024 * 1024
-
-function readImage(image: File) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(String(reader.result).split(',')[1])
-    reader.onerror = () => reject(reader.error)
-    reader.readAsDataURL(image)
-  })
-}
 
 const paragraphs = (body: string) => body.split(/\r?\n\s*\r?\n/).map(paragraph => paragraph.trim()).filter(Boolean)
 
-export function JournalWorkspace({ catalogue, journal, revision, feature, save }: {
-  catalogue: Catalogue
+export function JournalWorkspace({ slug, select, journal, revision, feature, save }: {
+  slug: string | null
+  select: (slug: string | null) => void
   journal: Journal
   revision: string
   feature: Homepage['journal']
-  save: (journal: Journal, upload?: JournalUpload) => Promise<boolean>
+  save: (journal: Journal, upload?: JournalUpload[]) => Promise<boolean>
 }) {
   const featuredSlug = feature.featuredArticleSlug
-  const [slug, setSlug] = useState(featuredSlug)
   const { guard } = useStudioDrafts()
   const article = journal.articles.find(entry => entry.slug === slug)
 
+  if (slug === null) return <ul className={styles.journalLibrary} aria-label="Journal articles">
+    {journal.articles.map(entry => <li key={entry.slug}>
+      <button type="button" className={styles.journalCard} aria-label={'Open ' + entry.title}
+        aria-describedby={entry.slug === featuredSlug ? 'journal-feature-' + entry.slug : undefined} onClick={() => select(entry.slug)}>
+        <span className={styles.journalCardMedia}>
+          {entry.image ? <img src={publicPath('/' + entry.image.path)} alt={entry.image.alt} loading="lazy" />
+            : <ImageIcon size={32} strokeWidth={1.4} aria-hidden="true" />}
+          {entry.slug === featuredSlug && <span className={styles.journalCardFeature} title="Homepage feature">
+            <House size={17} aria-hidden="true" />
+            <span id={'journal-feature-' + entry.slug} className={styles.visuallyHidden}>Homepage feature</span>
+          </span>}
+        </span>
+        <span className={styles.journalCardMeta}>{entry.category} · {entry.time}</span>
+        <strong>{entry.title}</strong>
+        <span>{entry.intro}</span>
+      </button>
+    </li>)}
+    <li><button type="button" className={styles.journalAdd} onClick={() => select('')}><Plus size={30} aria-hidden="true" />Add article</button></li>
+  </ul>
+
   return <>
     <div className={styles.journalToolbar}>
-      <label>Article<select value={slug} onChange={event => {
-        const next = event.target.value
-        guard(() => setSlug(next), 'journal-article')
-      }}>
-        <option value="">New article</option>
-        {journal.articles.map(entry => <option key={entry.slug} value={entry.slug}>{entry.title}{entry.slug === featuredSlug ? ' · Homepage feature' : ''}</option>)}
-      </select></label>
-      <button type="button" onClick={() => guard(() => setSlug(''), 'journal-article')} disabled={!slug}>New article</button>
+      <button type="button" onClick={() => guard(() => select(null), 'journal-article')}><ArrowLeft size={17} aria-hidden="true" />All articles</button>
     </div>
-    <JournalEditor key={slug + ':' + revision} article={article} catalogue={catalogue} feature={slug === featuredSlug ? feature : undefined} save={async (next, upload) => {
+    <JournalEditor key={slug + ':' + revision} article={article} feature={slug === featuredSlug ? feature : undefined} save={async (next, upload) => {
       const articles = article ? journal.articles.map(entry => entry.slug === slug ? next : entry) : [...journal.articles, next]
       const saved = await save({ ...journal, articles }, upload)
-      if (saved) setSlug(next.slug)
+      if (saved) select(next.slug)
       return saved
     }} />
   </>
 }
 
-function JournalEditor({ article, catalogue, feature, save }: {
+function JournalEditor({ article, feature, save }: {
   article?: JournalArticle
-  catalogue: Catalogue
   feature?: Homepage['journal']
-  save: (article: JournalArticle, upload?: JournalUpload) => Promise<boolean>
+  save: (article: JournalArticle, upload?: JournalUpload[]) => Promise<boolean>
 }) {
+  const existingImage = article?.image
+  const existingAuthor = article?.author
   const [draft, setDraft] = useState({
     title: article?.title ?? '', category: article?.category ?? '', time: article?.time ?? '',
-    intro: article?.intro ?? '', body: article?.paragraphs.join('\n\n') ?? '', alt: article?.image?.alt ?? '',
+    intro: article?.intro ?? '', body: article?.paragraphs.join('\n\n') ?? '', alt: existingImage?.alt ?? '',
+    authorName: existingAuthor?.name ?? defaultJournalAuthor.name,
+    authorSubtext: existingAuthor?.subtext ?? defaultJournalAuthor.subtext,
+    authorUrl: existingAuthor?.url ?? '',
   })
-  const [file, setFile] = useState<File>()
   const [imageUrl, setImageUrl] = useState('')
+  const [authorImageUrl, setAuthorImageUrl] = useState('')
   const [imageError, setImageError] = useState('')
   const [preview, setPreview] = useState<'article' | 'homepage'>('article')
-  const existingImage = article?.image
-  const image = imageUrl || (existingImage ? publicPath('/' + existingImage.path) : '')
+  const image = imageUrl || (existingImage && publicPath('/' + existingImage.path))
+  const authorImage = authorImageUrl || (existingAuthor?.image && publicPath('/' + existingAuthor.image))
   const homepage = preview === 'homepage'
-
-  useEffect(() => {
-    if (!file) return
-    const url = URL.createObjectURL(file)
-    setImageUrl(url)
-    return () => URL.revokeObjectURL(url)
-  }, [file])
 
   return <div className={styles.journalSplit}>
     <section className={styles.panel} aria-labelledby="journal-editor-heading">
@@ -82,20 +84,31 @@ function JournalEditor({ article, catalogue, feature, save }: {
       <StudioForm id="journal-article" onDraft={data => setDraft({
         title: field(data, 'title'), category: field(data, 'category'), time: field(data, 'time'),
         intro: field(data, 'intro'), body: field(data, 'body'), alt: field(data, 'imageAlt'),
+        authorName: field(data, 'authorName'), authorSubtext: field(data, 'authorSubtext'), authorUrl: field(data, 'authorUrl'),
       })} save={async data => {
-        const next = {
-          slug: article?.slug ?? field(data, 'slug'), title: field(data, 'title'), category: field(data, 'category'),
-          time: field(data, 'time'), intro: field(data, 'intro'), book: Number(data.get('book')),
-          artStyle: field(data, 'artStyle'), paragraphs: paragraphs(field(data, 'body')),
+        const slug = article?.slug ?? field(data, 'slug')
+        const name = field(data, 'authorName') || defaultJournalAuthor.name
+        const subtext = field(data, 'authorSubtext')
+        const url = field(data, 'authorUrl')
+        const customAuthor = !!(existingAuthor?.image || url || name !== defaultJournalAuthor.name || subtext !== defaultJournalAuthor.subtext)
+        const next: JournalArticle = {
+          slug, title: field(data, 'title'), category: field(data, 'category'),
+          time: field(data, 'time'), intro: field(data, 'intro'), paragraphs: paragraphs(field(data, 'body')),
           ...(existingImage && { image: { ...existingImage, alt: field(data, 'imageAlt') } }),
+          ...(customAuthor && { author: { name, subtext, ...(url && { url }), ...(existingAuthor?.image && { image: existingAuthor.image }) } }),
         }
-        const selected = data.get('image')
-        let upload: JournalUpload | undefined
-        if (selected instanceof File && selected.name) {
-          try { upload = { slug: next.slug, base64: await readImage(selected), alt: field(data, 'imageAlt') } }
-          catch { setImageError('The selected image could not be read. Choose it again.'); return false }
+        const uploads: JournalUpload[] = []
+        try {
+          const cover = data.get('image')
+          if (cover instanceof File && cover.name) uploads.push({ slug, target: 'article', base64: await readImage(cover), alt: field(data, 'imageAlt') })
+          const avatar = data.get('authorImage')
+          if (avatar instanceof File && avatar.name) uploads.push({ slug, target: 'author', base64: await readImage(avatar) })
+        } catch {
+          setImageError('An image could not be read. Choose the file again.')
+          return false
         }
-        return save(next, upload)
+        setImageError('')
+        return save(next, uploads.length ? uploads : undefined)
       }}>
         <label>Title<input name="title" defaultValue={article?.title} required /></label>
         <label>URL slug<input name="slug" defaultValue={article?.slug} pattern={slugPattern} readOnly={!!article} required /></label>
@@ -106,27 +119,19 @@ function JournalEditor({ article, catalogue, feature, save }: {
         <label>Introduction<textarea name="intro" rows={3} defaultValue={article?.intro} required /></label>
         <label>Article body<textarea name="body" rows={10} defaultValue={article?.paragraphs.join('\n\n')} required aria-describedby="journal-body-instructions" /></label>
         <p id="journal-body-instructions" className={styles.hint}>Leave a blank line between paragraphs.</p>
-        <div className={styles.imageFields}>
-          <label>Article image<input name="image" type="file" accept={imageTypes.join(',')} aria-describedby="journal-image-instructions" onChange={event => {
-            const selected = event.target.files?.[0]
-            const error = selected && (selected.size > imageLimit || !imageTypes.includes(selected.type))
-              ? 'Choose a JPEG, PNG, or WebP image up to 2 MB.' : ''
-            event.target.setCustomValidity(error)
-            setImageError(error)
-            setImageUrl('')
-            setFile(!error ? selected : undefined)
-          }} /></label>
-          <p id="journal-image-instructions" className={styles.hint}>JPEG, PNG or WebP, up to 2 MB. The featured article’s image also appears on the homepage.</p>
-          {imageError && <p role="alert">{imageError}</p>}
-          <label>Image alt text<input name="imageAlt" maxLength={200} defaultValue={existingImage?.alt} required={!!(file || existingImage)} /></label>
-        </div>
-        <label>Companion book<select name="book" defaultValue={article?.book ?? ''} required>
-          <option value="">Choose a book</option>
-          {catalogue.books.map(book => <option key={book.id} value={book.id}>{book.title} · {book.author}</option>)}
-        </select></label>
-        <label>Fallback artwork<select name="artStyle" defaultValue={article?.artStyle ?? 'book'}>
-          <option value="book">Book</option><option value="bookmark">Bookmark</option><option value="feather">Feather</option>
-        </select></label>
+        <fieldset className={styles.imageFields}>
+          <legend>Article image</legend>
+          <StudioImageField name="image" label="Article image" image={image} onPreview={setImageUrl} />
+          <label>Image alt text<input name="imageAlt" maxLength={200} defaultValue={existingImage?.alt} required={!!image} /></label>
+        </fieldset>
+        <fieldset className={styles.imageFields}>
+          <legend>Author</legend>
+          <StudioImageField name="authorImage" label="Author image" image={authorImage} onPreview={setAuthorImageUrl} />
+          <label>Author name<input name="authorName" defaultValue={draft.authorName} /></label>
+          <label>Author subtext<input name="authorSubtext" defaultValue={draft.authorSubtext} /></label>
+          <label>Author link<input name="authorUrl" type="url" pattern="https?://.+" placeholder="https://example.com/about" defaultValue={draft.authorUrl} /></label>
+        </fieldset>
+        {imageError && <p role="alert">{imageError}</p>}
         <button type="submit">{article ? 'Save article' : 'Create article'}</button>
       </StudioForm>
     </section>
@@ -138,15 +143,11 @@ function JournalEditor({ article, catalogue, feature, save }: {
           {feature && <button type="button" aria-pressed={homepage} onClick={() => setPreview('homepage')}>Homepage</button>}
         </div>
       </header>
-      <article className={styles.previewArticle}>
-        {image ? <img src={image} alt={draft.alt} /> : homepage ? <img src={publicPath('/margin-journal-desk.webp')} alt="A pencil-marked notebook on a reader’s table" /> : null}
-        <div className={styles.previewCopy}>
-          <p className={styles.hint}>{[homepage ? feature?.eyebrow : draft.category, draft.time].filter(Boolean).join(' · ')}</p>
-          <h3>{homepage && feature ? <>{feature.titleLine}{feature.emphasis && <> <em>{feature.emphasis}</em></>}</> : draft.title || 'Your article title'}</h3>
-          {(homepage ? feature?.description.join(' ') : draft.intro) && <p className={styles.previewIntro}>{homepage ? feature?.description.join(' ') : draft.intro}</p>}
-          {!homepage && paragraphs(draft.body).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
-        </div>
-      </article>
+      <div className={styles.previewArticle}>
+        {homepage && feature
+          ? <JournalFeature feature={feature} time={draft.time} image={image ? { src: image, alt: draft.alt } : undefined} heading="h3" preview />
+          : <JournalArticleView article={{ ...draft, title: draft.title || 'Your article title', paragraphs: paragraphs(draft.body), author: { name: draft.authorName, subtext: draft.authorSubtext, url: draft.authorUrl } }} authorImageSrc={authorImage} imageSrc={image ? { src: image, alt: draft.alt } : undefined} preview />}
+      </div>
     </section>
   </div>
 }

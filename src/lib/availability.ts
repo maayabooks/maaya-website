@@ -14,7 +14,10 @@ function availabilityMessage(books: InquiryBook[], config: InquiryConfig) {
     categoryLabels.length && uniqueBooks.length === 1
       ? "I'd like to buy the following book. Could you confirm whether it is available, along with the edition and price?"
       : format(config.body.introduction, values),
-    uniqueBooks.map((book, index) => format(config.body.bookLine, { ...values, number: index + 1, title: book.title, author: book.author, languages: book.languageLabel })).join('\n'),
+    uniqueBooks.map((book, index) => {
+      const line = book.languageLabel ? config.body.bookLine : config.body.bookLine.replace(/\s*\(\{languages\}\)/g, '')
+      return format(line, { ...values, number: index + 1, title: book.title, author: book.author, languages: book.languageLabel })
+    }).join('\n'),
     ...(categoryLabels.length ? [`I'm also interested in other ${categoryLabels.join(' and ')} books. Could you share some of the titles you currently have in ${categoryLabels.length === 1 ? 'this category' : 'these categories'}, with their prices? I'd love to see what else I might like to buy.`] : []),
     ...(categoryLabels.length ? config.body.closing.slice(-1) : config.body.closing).map(line => format(line, values)),
   ].join('\n\n')

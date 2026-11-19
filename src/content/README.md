@@ -6,7 +6,7 @@ The JSON files hold most published copy, the main catalogue, and shop details. R
 
 Run `npm run content:prepare` from the website after editing the source JSON to refresh and validate the local snapshot.
 
-Edit the hero headlines and descriptions in `home.json` under `scenes.copy`. The hero and Bestsellers share the category order in [home-categories.ts](../home-categories.ts). Fiction opens the homepage and each hero button jumps to its matching shelf.
+Edit hero slides in Studio. `home.json` stores the slide order in `scenes.featured` and the slide content, accent, and uploaded artwork references in `scenes.copy`. The first slide opens the homepage and each hero button jumps to its matching Bestsellers shelf.
 
 Choose which books to prioritise using `collection.featuredBookIds` in `home.json`. The publisher-listed College guides, Exam books, and supplemental Travel and Nature picks are in [home-shelf-picks.json](../home-shelf-picks.json). Their cover files live under `public/home-covers/`. Set the featured journal slug and its teaser copy in the `journal` section of `home.json`.
 
@@ -19,7 +19,7 @@ Choose which books to prioritise using `collection.featuredBookIds` in `home.jso
 | `pages.json` | Main page headings, introductory copy, and the not-found page |
 | `catalog.json` | Genres, languages, and every edition’s title, author, year, description, note, genre/language references, cover style, and cover footer |
 | `reading-lists.json` | Reading-list titles, slugs, introductions, colors, and ordered book IDs |
-| `journal.json` | Article slugs, titles, categories, reading times, introductions, paragraphs, artwork choice, and companion book IDs |
+| `journal.json` | Article slugs, titles, categories, reading times, introductions, paragraphs, optional images, and author details |
 | `about.json` | Story paragraphs, values, and FAQ items |
 | `shop.json` | Shared homepage/About contact details, social links, address, map, opening hours, courier information, and additional About story chapters |
 | `ui.json` | Buttons, search prompts, accessibility labels, wishlist labels, empty states, sorting labels, notifications, and shared book/article labels |
@@ -138,7 +138,7 @@ Validation rejects missing or unknown language references, duplicate IDs, invali
 - `home.json` → `hero.featuredBookIds` takes exactly three distinct IDs, ordered left, center, right.
 - `home.json` → `journal.featuredArticleSlug` must match an article slug. Its promotional heading and description are separately editable in the same `journal` section.
 - A reading list can contain any non-empty set of unique book IDs. Counts update automatically. Choose `sage`, `butter`, or `clay` for its color.
-- An article needs a unique lowercase hyphenated `slug`, at least one paragraph, and a valid companion `book` ID. Choose `book`, `bookmark`, or `feather` for `artStyle`.
+- An article needs a unique lowercase hyphenated `slug` and at least one paragraph. Images are optional. The optional `author` object can provide a name, subtext, an HTTP or HTTPS link, and a photo uploaded through Studio.
 - Add articles in `journal.json`. Their cards and detail pages are generated automatically. Reading-list records live in `reading-lists.json`.
 - Changing a slug changes its URL. Update any matching homepage reference too.
 - Navigation items can point to the supported page routes listed in `site.schema.json`. Reorder or rename these items in `site.json`.

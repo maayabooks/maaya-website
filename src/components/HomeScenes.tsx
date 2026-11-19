@@ -1,10 +1,10 @@
-import { ArrowDown, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
 import { useRouter } from 'next/router'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent } from 'react'
 import { defaultSceneSettings, getHomeScenes, type SceneSettings } from '../home-scenes'
 import { site } from '../content'
 import { rememberStorefrontAccent } from '../lib/storefront-accent'
-import { SiteLink as Link } from './SiteLink'
+import { HeroSceneContent } from './HeroSceneContent'
 
 const rotationDelay = 11000
 const countdownStyle = { '--scene-rotation-delay': rotationDelay + 'ms' } as CSSProperties
@@ -130,18 +130,7 @@ export function HomeScenes({ settings = defaultSceneSettings, categories, onBrow
       {featured.map(scene => {
         const current = scene.id === active.id
         return <div className="scene-panel" key={scene.id} data-scene-id={scene.id} inert={!current} aria-hidden={!current} role="group" aria-roledescription="slide" aria-label={scene.label}>
-          <div className="scene-artwork">
-            <img src={basePath + '/' + scene.image} alt={scene.alt} width="1200" height="800" fetchPriority={scene.id === featured[0].id ? 'high' : 'low'} onError={event => { event.currentTarget.hidden = true }} />
-          </div>
-          <div className="scene-copy">
-            <span className="scene-category">{scene.label}</span>
-            <h2>{scene.title}</h2>
-            <p>{scene.description}</p>
-            <div className="scene-actions">
-              <Link href="#best-sellers" className="scene-primary" onClick={event => browse(event, scene.id)}>{scene.action}<ArrowDown size={16} aria-hidden="true" /></Link>
-              <Link href="/collection" className="scene-secondary">Browse all books</Link>
-            </div>
-          </div>
+          <HeroSceneContent scene={scene} imageSrc={basePath + '/' + scene.image} priority={scene.id === featured[0].id ? 'high' : 'low'} onBrowse={browse} />
         </div>
       })}
     </div>

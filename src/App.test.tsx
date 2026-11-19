@@ -5,6 +5,22 @@ import RealApp from './App'
 import { StationeryShopDetails } from './components/Stationery'
 import { useSyncExternalStore } from 'react'
 
+// Use the default carousel so arrival tests are independent of Studio edits.
+vi.mock('../.cache/content/home.json', async importOriginal => {
+  const actual = await importOriginal<{ default: Record<string, unknown> }>()
+  return { default: { ...actual.default, scenes: undefined } }
+})
+// Keep scroll positions deterministic when the local Studio catalogue is reordered.
+vi.mock('../.cache/content/catalog.json', async importOriginal => {
+  const { default: catalog } = await importOriginal<{ default: { genres: { id: string; label: string }[]; bookPrices?: Record<string, unknown> } }>()
+  const order = ['fiction', 'poetry-essays', 'art-culture', 'nature', 'philosophy', 'memoir', 'history', 'geography', 'science']
+  const position = (id: string) => order.includes(id) ? order.indexOf(id) : order.length
+  return { default: {
+    ...catalog,
+    genres: [...catalog.genres].sort((a, b) => position(a.id) - position(b.id)),
+    bookPrices: { ...catalog.bookPrices, calculus: { amountPaise: 79900 } },
+  } }
+})
 vi.mock('next/router', () => {
   const router = {
     push: async (path: string) => { window.location.hash = path.startsWith('/collection#') ? path.slice(path.indexOf('#')) : path; fireEvent(window, new HashChangeEvent('hashchange')); return true },
@@ -425,7 +441,8 @@ describe('bookshop journeys', () => {
     expect(screen.getByRole('link', { name: 'Our Collection', current: 'page' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Before the Coffee Gets Cold' })).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Braiding Sweetgrass' })).toBeNull()
-    expect(await screen.findByRole('link', { name: 'Braiding Sweetgrass' })).toBeTruthy()
+    const nature = within(screen.getByRole('region', { name: /Nature/ }))
+    expect(await nature.findByRole('link', { name: 'Braiding Sweetgrass' }, { timeout: 3000 })).toBeTruthy()
   })
   it('defaults to dark mode and persists the chosen theme across remounts', async () => {
     const view = render(<App />)

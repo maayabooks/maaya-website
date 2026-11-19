@@ -2,11 +2,18 @@ import type catalog from '../../.cache/content/catalog.json'
 import type home from '../../.cache/content/home.json'
 import type journal from '../../.cache/content/journal.json'
 import type { SceneSettings } from '../home-scenes'
+import type { CollectionBookOrder, PublisherBookCategories } from '../collection-categories'
+import type { PublisherBookDetails } from '../home-shelf-picks'
+import type { PriceTable } from '../components/BookPrice'
 import type { JournalArticle } from '../editorial'
+import type { CatalogueBook } from '../books'
 
-export type Catalogue = typeof catalog & { managedSectionIds?: string[] }
+export type Catalogue = Omit<typeof catalog, 'books' | 'bookPrices' | 'publisherBookDetails' | 'bookCoverImages'> & { books: CatalogueBook[]; managedSectionIds?: string[]; collectionBookOrder?: CollectionBookOrder; publisherBookCategories?: PublisherBookCategories; publisherBookDetails?: PublisherBookDetails; bookPrices?: PriceTable; bookCoverImages?: Record<string, string> }
 export type Journal = Omit<typeof journal, 'articles'> & { articles: JournalArticle[] }
-export type JournalUpload = { slug: string; base64: string; alt: string }
+export type JournalUpload = { slug: string; base64: string; target?: 'article' | 'author'; alt?: string }
+export type SceneUpload = { slug: string; base64: string; target: 'hero'; alt: string }
+export type BookCoverUpload = { target: 'book-cover'; bookId: string; base64: string }
+export type StudioUpload = JournalUpload | SceneUpload | BookCoverUpload
 export type Homepage = Omit<typeof home, 'scenes'> & { scenes?: SceneSettings }
 export type Documents = { catalog: Catalogue; journal: Journal; home: Homepage }
 export type StudioContent = { [Key in keyof Documents]: { document: Documents[Key]; revision: string } }

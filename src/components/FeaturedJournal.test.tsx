@@ -24,8 +24,8 @@ it('shows the featured article and journal index immediately', () => {
   expect(document.querySelectorAll('#shop-journal article')).toHaveLength(3)
   expect(document.querySelector('.journal-teasers img')).toBeNull()
   expect(document.querySelector('.journal-editorial img.story-photo')).toBeTruthy()
-  expect(document.querySelector('.journal-editorial-book .cover')).toBeTruthy()
-  expect(screen.getByRole('link', { name: /Read alongside/ }).getAttribute('href')).toMatch(/^\/book\/\d+$/)
+  expect(document.querySelector('.journal-editorial-book .cover')).toBeNull()
+  expect(screen.queryByRole('link', { name: /Read alongside/ })).toBeNull()
 })
 
 it('shares the homepage lead and places later articles in a separate grid', () => {

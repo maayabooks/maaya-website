@@ -24,7 +24,7 @@ export function coverCandidates(links = {}) {
   })
 }
 
-export async function bestCover(volume, apiKey, fetchImpl = fetch, pause = sleep) {
+export async function bestCover(volume, apiKey, fetchImpl = fetch, pause = sleep, maxBytes = maxImageBytes) {
   // Search responses often only include thumbnails. Read the selected volume's
   // full metadata before choosing among the sizes Google actually publishes.
   const url = new URL(`https://www.googleapis.com/books/v1/volumes/${encodeURIComponent(volume.id)}`)
@@ -36,7 +36,7 @@ export async function bestCover(volume, apiKey, fetchImpl = fetch, pause = sleep
     if (details.id === volume.id && details.volumeInfo?.imageLinks) links = { ...links, ...details.volumeInfo.imageLinks }
   } catch (error) { if (error.stop) throw error }
   for (const candidate of coverCandidates(links)) {
-    try { return { ...await downloadImage(candidate.url, fetchImpl, pause), source: candidate.url, imageSize: candidate.size } }
+    try { return { ...await downloadImage(candidate.url, fetchImpl, pause, maxBytes), source: candidate.url, imageSize: candidate.size } }
     catch (error) { if (error.stop && error.message.includes('429')) throw error }
   }
   throw new Error('No downloadable cover size available')
@@ -45,7 +45,7 @@ export async function bestCover(volume, apiKey, fetchImpl = fetch, pause = sleep
 export function imageUrl(value) {
   try {
     const url = new URL(value)
-    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return null
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.port) return null
     if (!['books.google.com', 'books.googleusercontent.com'].includes(url.hostname)) return null
     url.protocol = 'https:'
     url.searchParams.delete('key')
@@ -61,7 +61,7 @@ export function chooseVolume(book, items = []) {
     // Avoid silently selecting a different book with a similar title.
     return typeof item.id === 'string' && info && normalize(info.title) === title
       && info.authors?.some(name => normalize(name) === author)
-      && (!info.language || book.languageIds.includes(info.language))
+      && (!info.language || !book.languageIds?.length || book.languageIds.includes(info.language))
       && coverCandidates(info.imageLinks).length > 0
   }).sort((a, b) => Number(b.volumeInfo.publishedDate?.startsWith(book.year)) - Number(a.volumeInfo.publishedDate?.startsWith(book.year)))[0]
 }
@@ -87,16 +87,19 @@ async function request(url, fetchImpl, pause, attempts = 3) {
   }
 }
 
-export async function downloadImage(url, fetchImpl = fetch, pause = sleep) {
+export async function downloadImage(url, fetchImpl = fetch, pause = sleep, maxBytes = maxImageBytes) {
   const safeUrl = imageUrl(url)
   if (!safeUrl) throw new Error('Unsupported cover image URL')
   const response = await request(safeUrl, fetchImpl, pause)
-  if (Number(response.headers.get('content-length')) > maxImageBytes) throw new Error('Cover image exceeds 5 MB')
+  if (Number(response.headers.get('content-length')) > maxBytes) {
+    await response.body?.cancel()
+    throw new Error('Cover image exceeds the size limit')
+  }
   const chunks = []
   let size = 0
   for await (const chunk of response.body) {
     size += chunk.length
-    if (size > maxImageBytes) throw new Error('Cover image exceeds 5 MB')
+    if (size > maxBytes) throw new Error('Cover image exceeds the size limit')
     chunks.push(chunk)
   }
   const bytes = Buffer.concat(chunks)

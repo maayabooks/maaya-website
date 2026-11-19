@@ -1,7 +1,7 @@
 import { homeCategories, type HomeCategoryId } from './home-categories'
 import type { StorefrontPalette } from './lib/storefront-accent'
 
-export type SceneCopy = { title: string; description: string; action?: string; artwork?: HomeCategoryId }
+export type SceneCopy = { title: string; description: string; action?: string; artwork?: HomeCategoryId; image?: { path: string; alt: string }; palette?: StorefrontPalette }
 export type SceneSettings = { featured: readonly string[]; copy: Record<string, SceneCopy> }
 
 const scenes = {
@@ -51,6 +51,8 @@ export function getHomeScenes(settings = defaultSceneSettings, categories: reado
     const artwork = copy?.artwork ? scenes[copy.artwork] : (preset ?? homeScenes[0])
     return [{
       ...artwork,
+      ...(copy?.image && { image: copy.image.path, alt: copy.image.alt }),
+      palette: copy?.palette ?? artwork.palette,
       id,
       label,
       action: copy?.action ?? (preset?.label === label ? preset.action : 'Browse ' + label),

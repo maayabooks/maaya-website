@@ -19,9 +19,7 @@
           "category",
           "time",
           "intro",
-          "paragraphs",
-          "book",
-          "artStyle"
+          "paragraphs"
         ],
         "properties": {
           "slug": {
@@ -64,6 +62,16 @@
             "properties": {
               "path": { "type": "string", "pattern": "^journal-images/[0-9a-f]{64}\\.(jpg|png|webp)$" },
               "alt": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" }
+            }
+          },
+          "author": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string", "pattern": "\\S" },
+              "subtext": { "type": "string" },
+              "url": { "type": "string", "pattern": "^https?://[^\\s]+$" },
+              "image": { "type": "string", "pattern": "^journal-images/[0-9a-f]{64}\\.(jpg|png|webp)$" }
             }
           },
           "artStyle": {

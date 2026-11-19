@@ -86,7 +86,7 @@ body { min-height: 100vh; min-height: 100dvh; background-color: var(--paper); }
   --shadow-panel: 0 3px 8px #00000026, 0 24px 48px -16px #00000080;
   --shadow-hover: 0 5px 12px #00000033, 0 22px 38px -10px #00000080;
 }
-.book-stage, .list-card, .offer-card, .journal-art {
+.book-stage, .list-card, .offer-card {
   border: 1px solid var(--surface-edge);
   border-radius: 8px;
   box-shadow: inset 0 1px 0 var(--surface-highlight), var(--shadow-card);

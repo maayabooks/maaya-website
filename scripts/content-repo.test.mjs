@@ -45,6 +45,9 @@ describe('sibling content repository', () => {
     const { config, directory, website } = await fixture()
     const first = await publishContent(config)
     expect((await publishContent(config)).revision).toBe(first.revision)
+    expect(await publishContent(config, { skipUnchanged: true })).toEqual({
+      revision: first.revision, message: 'Content is already up to date.',
+    })
     const file = path.join(config.checkout, 'content/home.json')
     const home = JSON.parse(await fs.readFile(file, 'utf8'))
     home.hero.titleLine = 'Edited in the real content repository'
@@ -52,7 +55,7 @@ describe('sibling content repository', () => {
     await prepareContent(config)
     expect(JSON.parse(await fs.readFile(path.join(website, '.cache/content/home.json'), 'utf8')).hero.titleLine).toBe(home.hero.titleLine)
     await expect(pullContent(config)).rejects.toThrow('local edits')
-    const second = await publishContent(config)
+    const second = await publishContent(config, { skipUnchanged: true })
     expect(second.revision).not.toBe(first.revision)
     const other = path.join(directory, 'other')
     await git(directory, ['clone', '--branch', 'main', config.repo, other])

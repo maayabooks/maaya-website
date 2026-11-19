@@ -35,7 +35,15 @@
               "title": { "type": "string", "minLength": 1, "maxLength": 60, "pattern": "\\S" },
               "description": { "type": "string", "minLength": 1, "maxLength": 240, "pattern": "\\S" },
               "action": { "type": "string", "minLength": 1, "maxLength": 55, "pattern": "\\S" },
-              "artwork": { "enum": ["fiction", "travel", "nature", "school-guides", "exam-prep"] }
+              "artwork": { "enum": ["fiction", "travel", "nature", "school-guides", "exam-prep"] },
+              "palette": { "enum": ["midnight", "ochre", "olive", "forest", "ink"] },
+              "image": {
+                "type": "object", "additionalProperties": false, "required": ["path", "alt"],
+                "properties": {
+                  "path": { "type": "string", "pattern": "^hero-images/[0-9a-f]{64}\\.(jpg|png|webp)$" },
+                  "alt": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" }
+                }
+              }
             }
           }
         }

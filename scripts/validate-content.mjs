@@ -43,7 +43,33 @@ export function validateContent(content) {
     }
   }
   const bookIds = unique(content.catalog.books, 'id', 'catalog.books')
+  const collectionGenreIds = new Set([...genreIds, 'school-guides', 'exam-prep'])
+  const publisherCategories = new Map(['school-guides', 'exam-prep'].flatMap(category =>
+    shelfPicks[category].map(book => [book.id, category]),
+  ))
+  for (const id of Object.keys(content.catalog.publisherBookDetails ?? {})) {
+    if (!publisherCategories.has(id)) errors.push(`catalog.publisherBookDetails: unknown publisher book "${id}"`)
+  }
+  for (const [id, category] of Object.entries(content.catalog.publisherBookCategories ?? {})) {
+    if (!publisherCategories.has(id)) errors.push(`catalog.publisherBookCategories: unknown publisher book "${id}"`)
+    else if (!collectionGenreIds.has(category)) errors.push(`catalog.publisherBookCategories.${id}: unknown category "${category}"`)
+    else publisherCategories.set(id, category)
+  }
+  for (const [categoryId, order] of Object.entries(content.catalog.collectionBookOrder ?? {})) {
+    if (!collectionGenreIds.has(categoryId)) {
+      errors.push(`catalog.collectionBookOrder: unknown category "${categoryId}"`)
+      continue
+    }
+    const allowed = new Set([
+      ...content.catalog.books.filter(book => book.genreId === categoryId).map(book => String(book.id)),
+      ...[...publisherCategories].filter(([, category]) => category === categoryId).map(([id]) => id),
+    ])
+    if (Array.isArray(order)) for (const id of order) if (!allowed.has(id)) errors.push(`catalog.collectionBookOrder.${categoryId}: unknown book "${id}"`)
+  }
   const priceIds = bookPriceIds(content.catalog)
+  for (const id of Object.keys(content.catalog.bookCoverImages ?? {})) {
+    if (!priceIds.has(id)) errors.push(`catalog.bookCoverImages: unknown book "${id}"`)
+  }
   for (const [id, price] of Object.entries(content.catalog.bookPrices ?? {})) {
     if (!priceIds.has(id)) errors.push(`catalog.bookPrices: unknown book "${id}"`)
     if (price.offerPaise !== undefined && price.offerPaise >= price.amountPaise) errors.push(`catalog.bookPrices.${id}: offer price must be below the regular price`)
@@ -54,7 +80,7 @@ export function validateContent(content) {
       if (Intl.getCanonicalLocales(language.id)[0] !== language.id) errors.push(`catalog.languages: use a canonical language tag for "${language.id}"`)
     } catch { errors.push(`catalog.languages: invalid language tag "${language.id}"`) }
   }
-  for (const book of content.catalog.books) for (const id of book.languageIds) {
+  for (const book of content.catalog.books) for (const id of book.languageIds ?? []) {
     if (!languageIds.has(id)) errors.push(`catalog.books[${book.id}].languageIds: unknown language "${id}"`)
   }
   const listSlugs = unique(content['reading-lists'].lists, 'slug', 'reading-lists.lists')
@@ -64,7 +90,6 @@ export function validateContent(content) {
   const bookReference = (id, location) => { if (!bookIds.has(id)) errors.push(`${location}: unknown book ID ${id}`) }
   for (const book of content.catalog.books) if (!genreIds.has(book.genreId)) errors.push(`catalog.books[${book.id}].genreId: unknown genre "${book.genreId}"`)
   for (const list of content['reading-lists'].lists) for (const id of list.ids) bookReference(id, `reading-lists.${list.slug}.ids`)
-  for (const article of content.journal.articles) bookReference(article.book, `journal.${article.slug}.book`)
   for (const id of content.home.hero.featuredBookIds) bookReference(id, 'home.hero.featuredBookIds')
   for (const id of content.home.collection.featuredBookIds ?? []) bookReference(id, 'home.collection.featuredBookIds')
   for (const slug of content.home.readingLists.featuredSlugs ?? []) if (!listSlugs.has(slug)) errors.push(`home.readingLists.featuredSlugs: unknown reading list slug ${slug}`)

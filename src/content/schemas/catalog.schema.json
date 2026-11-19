@@ -9,10 +9,43 @@
     "languages"
   ],
   "properties": {
+    "bookCoverImages": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+      "additionalProperties": { "type": "string", "pattern": "^studio-book-covers/[a-f0-9]{64}\\.(jpg|png|webp)$" }
+    },
     "managedSectionIds": {
       "type": "array",
       "uniqueItems": true,
       "items": { "type": "string", "minLength": 1 }
+    },
+    "publisherBookDetails": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "author"],
+        "properties": {
+          "title": { "type": "string", "pattern": "\\S" },
+          "author": { "type": "string", "pattern": "\\S" },
+          "description": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "publisherBookCategories": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+      "additionalProperties": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" }
+    },
+    "collectionBookOrder": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+      "additionalProperties": {
+        "type": "array",
+        "uniqueItems": true,
+        "items": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" }
+      }
     },
     "genres": {
       "type": "array",
@@ -61,12 +94,7 @@
           "id",
           "title",
           "author",
-          "genreId",
-          "cover",
-          "note",
-          "description",
-          "year",
-          "languageIds"
+          "genreId"
         ],
         "properties": {
           "id": {

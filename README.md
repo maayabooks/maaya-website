@@ -27,9 +27,13 @@ The commands prepare content automatically. `npm run content:prepare` validates 
 
 Run `npm run studio` from the website directory and open [Margin Studio](http://127.0.0.1:3012/studio). Studio opens in Journal. Use the header to switch workspaces and themes. When leaving with unsaved edits, Studio asks whether to save, discard, or keep editing. Studio saves to the local content repository.
 
-- **Books** adds titles to existing or new sections, moves books between sections, and reorders books and sections.
+Use **Save, commit & push** in the Studio header to save the current form and publish the content repo using `CONTENT_REPO_URL` and your local Git credentials. Closing the Studio tab requests publication of content already saved to disk. Stopping Studio normally from the terminal also attempts publication and reports the result there. Save any open book or category dialog before closing.
+
+In Books, use **New book**, **New category**, or **Edit** to open the corresponding dialog. Book covers can be uploaded as JPEG, PNG, or WebP (up to 2 MB). Set `GOOGLE_BOOKS_API_KEY` in the website's `.env` to also search for and import covers inside Studio. Selected covers are saved in the content repo under `studio-book-covers/`.
+
+- **Books** has an **Organize** view for category and book order on Our Collection and a **Create** view for adding a book or category.
 - **Journal** creates and edits articles alongside a live preview. Upload a JPEG, PNG, or WebP up to 2 MB and provide alt text. The featured article’s image is also used on the homepage. Existing article URLs stay the same.
-- **Hero** creates, edits, previews, and reorders slides. Each slide uses its selected category for the matching Bestsellers shelf. The selected artwork supplies the slide palette.
+- **Hero** opens on the slide library. Open a slide to edit its content, upload artwork, or choose an accent colour beside the live preview. Use **Edit order** to drag slides into homepage order. The selected category opens the matching Bestsellers shelf.
 
 Edit the source JSON in `../content/content/`. Run `npm run content:prepare` afterward to validate the content and refresh the website snapshot, or restart the dev server. `npm run covers:sync` writes downloaded covers into the content repo and refreshes generated assets.
 
