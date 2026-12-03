@@ -1,7 +1,7 @@
 import Router, { useRouter } from 'next/router'
 import { SiteLink as Link } from './components/SiteLink'
 import { Overlay } from './components/Overlay'
-import { memo, startTransition, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { memo, startTransition, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'motion/react'
 import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, Menu, Copy, MessageCircle, Mail, ShoppingCart } from 'lucide-react'
@@ -39,7 +39,7 @@ function readStorage<T,>(key: string, fallback: T, validate: (value: unknown) =>
 const fade = { initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -8 }, transition: { duration: .22 } }
 const withBrand = (text: string) => format(text, { brand: site.brand.name })
 const shelfBooks = new Map<ShelfBookId, ShelfBook>([...books, ...Object.values(homeShelfPicks).flat().map(book => publisherBookWithDetails(book, publisherBookDetails))].map(book => [book.id, book]))
-function Page({ children, route }: { children: ReactNode; route: string }) {
+function Page({ children, route, previousRoute }: { children: ReactNode; route: string; previousRoute: RefObject<string | null> }) {
   const pageRef = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
   const homePage = route === '/'
@@ -54,8 +54,9 @@ function Page({ children, route }: { children: ReactNode; route: string }) {
       if (target) target.scrollIntoView({ behavior: 'instant', block: 'start' })
       else window.scrollTo({ top: 0, behavior: 'instant' })
     }
-    pageRef.current?.focus({ preventScroll: true })
-  }, [])
+    if (previousRoute.current !== null && previousRoute.current !== route) pageRef.current?.focus({ preventScroll: true })
+    previousRoute.current = route
+  }, [previousRoute, route])
   useLayoutEffect(() => {
     if (!reduced && pageRef.current) return observeScrollReveals(pageRef.current, { keepVisible: !editorialPage, staggerMs: editorialPage ? 95 : undefined })
   }, [editorialPage, reduced])
@@ -85,6 +86,7 @@ function BookstoreApp({ route = '/' }: { route?: string }) {
   }, [router])
   const reduced = useReducedMotion()
   const footerRef = useRef<HTMLElement>(null)
+  const previousRoute = useRef<string | null>(null)
   useLayoutEffect(() => {
     if (!reduced && footerRef.current) return observeScrollReveals(footerRef.current, { targets: ':scope > *', keepVisible: true })
   }, [reduced])
@@ -168,13 +170,16 @@ function BookstoreApp({ route = '/' }: { route?: string }) {
     <header className="header">
       <button className="icon-button mobile-menu-button" aria-label={ui.accessibility.openNavigation} aria-haspopup="dialog" onClick={() => setMenuOpen(true)}><Menu size={21} /></button>
       <Link href="/" className="wordmark" aria-label={site.brand.homeLabel} onClick={scrollToHomeTop}>{site.brand.name}<span className="logo-fold" /></Link><nav aria-label={ui.accessibility.mainNavigation}>{headerNav.map(({ href, label }) => <Link key={href} href={href} aria-current={(href === '/' ? route === '/' : route.startsWith(href)) ? 'page' : undefined} onClick={href === '/' ? scrollToHomeTop : undefined}>{label}</Link>)}</nav><div className="header-actions">
-      <button type="button" className="bookshelf-trigger icon-button" aria-label={cartLabel} aria-haspopup="dialog" onClick={() => setBookshelfOpen(true)}><ShoppingCart size={19} aria-hidden="true" /><span className="bookshelf-trigger-label">Cart</span><span className="bookshelf-count" aria-hidden="true">{savedBooks.length}</span></button>
+      <button type="button" className="bookshelf-trigger icon-button" aria-label={cartLabel} aria-haspopup="dialog" onClick={() => setBookshelfOpen(true)}><ShoppingCart size={19} aria-hidden="true" /><span className="bookshelf-trigger-label">Cart</span>{' '}<span className="bookshelf-count" aria-hidden="true">{savedBooks.length}</span></button>
       <ThemeToggle className="icon-button theme-toggle" theme={theme} label={theme === 'light' ? ui.accessibility.switchToDark : ui.accessibility.switchToLight} onToggle={() => setTheme(theme === 'light' ? 'dark' : 'light')} />
     </div></header>
     <main>
-      <Page key={route} route={route}>{content}</Page>
+      <Page key={route} route={route} previousRoute={previousRoute}>{content}</Page>
     </main>
-    <footer className="expanded-footer" ref={footerRef}><div><Link href="/" className="wordmark">{site.brand.name}<span className="logo-fold" /></Link><p>{site.footer.tagline}</p></div><div className="footer-links">{nav.map(({ href, label }) => <Link key={href} href={href}>{label}</Link>)}</div><ShopFooterDetails /><div className="footer-bottom"><span>© {new Date().getFullYear()} {site.brand.name}</span><span>{site.footer.note}</span><button onClick={() => window.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' })}>{site.footer.backToTop}</button></div></footer>
+    <footer className="expanded-footer" ref={footerRef}><div><Link href="/" className="wordmark">{site.brand.name}<span className="logo-fold" /></Link><p>{site.footer.tagline}</p></div><div className="footer-links">{nav.map(({ href, label }) => <Link key={href} href={href}>{label}</Link>)}</div><ShopFooterDetails /><div className="footer-bottom"><span>© {new Date().getFullYear()} {site.brand.name}</span><span>{site.footer.note}</span><button onClick={() => {
+      window.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' })
+      document.querySelector<HTMLElement>('.skip-link')?.focus({ preventScroll: true })
+    }}>{site.footer.backToTop}</button></div></footer>
     <AnimatePresence>
       {bookshelfOpen && <Overlay key="bookshelf" title="Cart" close={() => setBookshelfOpen(false)} drawer>
         <BookshelfContents books={savedBooks} onPreview={setSelected} onClose={() => setBookshelfOpen(false)} />
@@ -194,9 +199,11 @@ const BookGrid = memo(function BookGrid({ items, onPreview, catalogueCard = fals
     const publisherBook = 'coverFile' in book
     return <article className="book-card" key={book.id}>
       <div className={`book-stage stage-${publisherBook ? 'small' : book.style}`}>
-        <button className="book-preview" onClick={() => onPreview(book)} aria-label={format(ui.accessibility.previewBook, { title: book.title })}>
+        <div className="book-preview">
           {publisherBook ? <PublisherCover book={book} className="publisher-catalogue-cover" /> : <Cover book={book} />}
-        </button>
+          <button type="button" className="book-preview-trigger" aria-haspopup="dialog"
+            aria-label={format(ui.accessibility.previewBook, { title: book.title })} onClick={() => onPreview(book)} />
+        </div>
         {!catalogueCard && <>
           <span className="preview-hint">{ui.book.previewHint}<ArrowRight size={13} /></span>
           <AddToCartButton book={book} compact />

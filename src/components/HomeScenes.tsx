@@ -31,6 +31,7 @@ export function HomeScenes({ settings = defaultSceneSettings, categories, onBrow
   const clock = useRef({ sceneId: '', remaining: rotationDelay })
   const [selectedId, setSelectedId] = useState(featured[0].id)
   const [paused, setPaused] = useState(false)
+  const [focused, setFocused] = useState(false)
   const [away, setAway] = useState(false)
   const [visible, setVisible] = useState(true)
   const [announcement, setAnnouncement] = useState('')
@@ -38,7 +39,7 @@ export function HomeScenes({ settings = defaultSceneSettings, categories, onBrow
   const activeIndex = featured.indexOf(active)
   const advanceTo = featured[(activeIndex + 1) % featured.length].id
   const canPlay = !reduceMotion && !away && visible
-  const countingDown = canPlay && !paused
+  const countingDown = canPlay && !paused && !focused
   const lastSyncedScene = useRef(active.id)
 
   useLayoutEffect(() => { rememberStorefrontAccent(active.palette) }, [active.palette])
@@ -57,7 +58,6 @@ export function HomeScenes({ settings = defaultSceneSettings, categories, onBrow
       awayFromTop = pastTop
       if (pastTop) selectionRequest.current++
       setAway(pastTop)
-      if (!pastTop) setPaused(false)
     }
     const visibility = () => setVisible(!document.hidden)
     scroll()
@@ -84,10 +84,7 @@ export function HomeScenes({ settings = defaultSceneSettings, categories, onBrow
     const timer = window.setTimeout(async () => {
       await prepareScene(advanceTo)
       if (cancelled || document.hidden || window.scrollY > 2) return
-      const focused = document.activeElement
-      const action = focused?.closest('.scene-primary') ? '.scene-primary' : focused?.closest('.scene-secondary') ? '.scene-secondary' : null
       setSelectedId(advanceTo)
-      if (action) requestAnimationFrame(() => panels.current?.querySelector<HTMLElement>('.scene-panel:not([inert]) ' + action)?.focus({ preventScroll: true }))
     }, countdown.remaining)
     return () => {
       cancelled = true
@@ -124,6 +121,8 @@ export function HomeScenes({ settings = defaultSceneSettings, categories, onBrow
     className={'scene-hero scene-palette-' + active.palette}
     aria-label="Bookshop scenes"
     aria-roledescription="carousel"
+    onFocusCapture={event => setFocused(!event.target.hasAttribute('data-scene-rotation-control'))}
+    onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false) }}
   >
     <h1 className="visually-hidden">{site.brand.name} bookshop</h1>
     <div className="scene-panels" ref={panels}>
@@ -144,7 +143,9 @@ export function HomeScenes({ settings = defaultSceneSettings, categories, onBrow
       <div className="scene-tools" role="group" aria-label="Scene controls">
         <button type="button" aria-label="Previous scene" onClick={() => step(-1)}><ChevronLeft size={19} aria-hidden="true" /></button>
         <button type="button" aria-label="Next scene" onClick={() => step(1)}><ChevronRight size={19} aria-hidden="true" /></button>
-        <button type="button" aria-disabled={!canPlay} aria-label={countingDown ? 'Pause scene rotation' : canPlay ? 'Play scene rotation' : 'Scene rotation paused'} onClick={() => { if (canPlay) setPaused(!paused) }}>{countingDown ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}</button>
+        <button type="button" data-scene-rotation-control aria-disabled={!canPlay}
+          aria-label={!canPlay ? 'Scene rotation paused' : paused ? 'Play scene rotation' : 'Pause scene rotation'}
+          onClick={() => { if (canPlay) setPaused(!paused) }}>{canPlay && !paused ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}</button>
       </div>
     </div>
     <p className="visually-hidden" role="status">{announcement}</p>

@@ -9,6 +9,17 @@ body { min-height: 100vh; min-height: 100dvh; background-color: var(--paper); }
   border-image: linear-gradient(var(--header-rule, var(--line)), var(--header-rule, var(--line))) 1 / 0 0 1px / 0 100vmax 0;
 }
 
+/* Leave keyboard focus clear of the pinned header and the home bookmark bar. */
+.home-page :is(a, button):focus-visible { scroll-margin-block-start: calc(var(--pinned-nav-height) + .75rem); }
+[data-sticky-header] :is(a, button, summary):focus-visible { scroll-margin-block-start: calc(var(--storefront-header-height) + .75rem); }
+.stationery-site summary:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.book-preview, .best-seller-book, .bookshelf-book { position: relative; }
+.book-preview-trigger { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; padding: 0; }
+.book-preview-trigger:focus-visible { outline-color: var(--home-accent, var(--ink)); outline-offset: -3px; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
 /* Give each chapter of the homepage its own room. */
 .expanded-footer { margin-top: 80px; border-top: 1px solid var(--line); }
 .home-page .home-collection { margin-top: 0; padding-top: 64px; }

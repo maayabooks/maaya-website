@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { ArrowUpRight, ChevronLeft, ChevronRight, BookOpen, MapPin, NotebookPen, Pencil, Pause, Play, Quote, Star, Truck } from 'lucide-react'
 import { stationery } from '../content'
 import { publicPath } from '../lib/site-url'
@@ -11,16 +11,32 @@ const trustItems = [
   { Icon: Truck, label: 'Courier delivery available' },
 ]
 
-export function BookshopTrustStrip() {
-  return <div className="bookshop-trust">
-    <div className="bookshop-trust-viewport" role="group" aria-label="Shopping information" tabIndex={0}>
-      <div className="bookshop-trust-track">
-        {[false, true].map(duplicate => <ul key={String(duplicate)} role="list" aria-label={duplicate ? undefined : 'About shopping at Margin'} aria-hidden={duplicate || undefined}>
-          {trustItems.map(({ Icon, label }) => <li key={label}><Icon size={19} strokeWidth={1.6} aria-hidden="true" /><span>{label}</span></li>)}
-        </ul>)}
+export function ShoppingInfoStrip({ shop, label, items }: {
+  shop: 'bookshop' | 'stationery'; label: string; items: { label: string; icon: ReactNode }[]
+}) {
+  const [stopped, setStopped] = useState(false)
+  const id = useId()
+  return <div className={shop === 'bookshop' ? 'bookshop-trust' : 'stationery-strip'}>
+    <div className="shopping-info-strip" data-stopped={stopped}>
+      <div className="shopping-info-viewport" id={id}>
+        <div className="shopping-info-track">
+          {[false, true].map(duplicate => <ul key={String(duplicate)} role="list" aria-label={duplicate ? undefined : label} aria-hidden={duplicate || undefined}>
+            {items.map(({ label, icon }) => <li key={label}>{icon}<span>{label}</span></li>)}
+          </ul>)}
+        </div>
       </div>
+      <button className="shopping-info-motion" type="button" aria-controls={id}
+        aria-label={stopped ? 'Start scrolling shopping information' : 'Stop scrolling shopping information'}
+        onClick={() => setStopped(value => !value)}>
+        {stopped ? <Play size={17} aria-hidden="true" /> : <Pause size={17} aria-hidden="true" />}
+      </button>
     </div>
   </div>
+}
+
+export function BookshopTrustStrip() {
+  return <ShoppingInfoStrip shop="bookshop" label="About shopping at Margin"
+    items={trustItems.map(({ Icon, label }) => ({ label, icon: <Icon size={19} strokeWidth={1.6} aria-hidden="true" /> }))} />
 }
 
 export function ShopHighlights({ shop }: { shop: keyof typeof shopReviews }) {

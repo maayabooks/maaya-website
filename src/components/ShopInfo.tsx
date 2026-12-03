@@ -86,8 +86,8 @@ export function ShopInfo({ detailed = false, data = content, showCourier = true,
     <span className="shop-map-pin" aria-hidden="true"><MapPin size={24} /><span>Chennai area map</span></span>
   </>
   const homeMap = directions
-    ? <Link className="shop-map-art" href={directions} target="_blank" rel="noopener noreferrer" aria-label="Open in Maps">
-      {mapArtwork}
+    ? <Link className="shop-map-art" href={directions} target="_blank" rel="noopener noreferrer" aria-label="Chennai area map. Open in Maps">
+      {mapArtwork}{' '}
       <span className="home-button shop-map-button">Open in Maps<ArrowUpRight size={16} aria-hidden="true" /></span>
     </Link>
     : <div className="shop-map-art">{mapArtwork}</div>

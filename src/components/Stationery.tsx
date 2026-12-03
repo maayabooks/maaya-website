@@ -3,7 +3,7 @@ import { ArrowRight, ArrowUpRight, ArrowUp, Package, Pencil, Paperclip, Scissors
 import { AnimatePresence, MotionConfig, useReducedMotion } from 'motion/react'
 import { SiteLink as Link } from './SiteLink'
 import { Overlay } from './Overlay'
-import { ShopHighlights } from './StorefrontExtras'
+import { ShoppingInfoStrip, ShopHighlights } from './StorefrontExtras'
 import { stationery as copy } from '../content'
 import { observeScrollReveals } from '../lib/scroll-reveal'
 
@@ -80,10 +80,10 @@ export function Stationery() {
     })
   }, [reduced])
   const links = [{ href: '#stationery-range', label: copy.nav.range }, { href: '#stationery-value', label: copy.nav.value }, { href: '#stationery-shop', label: copy.nav.visit }]
-  const logo = <><span className="stationery-logo-mark" aria-hidden="true">m<span>↗</span></span><span>{copy.brand.name}<small>{copy.brand.descriptor}</small></span></>
+  const logo = <><span className="stationery-logo-mark" aria-hidden="true">m<span>↗</span></span><span>{copy.brand.name}{' '}<small>{copy.brand.descriptor}</small></span></>
   return <MotionConfig reducedMotion="user"><div className="stationery-site" id="stationery-top" ref={root}>
     <Link className="skip-link" href="#stationery-main">Skip to content</Link>
-    <header className="stationery-header"><Link className="stationery-logo" href="/stationery" aria-label={copy.brand.homeLabel}>{logo}</Link><nav className="stationery-desktop-nav" aria-label="Stationery navigation">{links.map(link => <a key={link.href} href={link.href}>{link.label}</a>)}</nav>
+    <header className="stationery-header"><Link className="stationery-logo" href="/stationery">{logo}</Link><nav className="stationery-desktop-nav" aria-label="Stationery navigation">{links.map(link => <a key={link.href} href={link.href}>{link.label}</a>)}</nav>
       <div className="stationery-header-actions">
         <Link href="/" className="stationery-bookshop-link">{copy.nav.books}<ArrowUpRight size={16} aria-hidden="true" /></Link>
         <button type="button" className="stationery-theme-toggle" aria-label={theme === 'dark' ? 'Switch stationery to light mode' : 'Switch stationery to dark mode'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
@@ -97,7 +97,8 @@ export function Stationery() {
       <section className="stationery-hero"><div className="stationery-hero-copy"><span className="stationery-kicker">{copy.hero.eyebrow}</span><h1><span>{copy.hero.title}</span><span className="stationery-hero-accent">{copy.hero.accent}<svg viewBox="0 0 600 20" preserveAspectRatio="none" aria-hidden="true"><path className="stationery-underline" d="M4 13 Q290 -1 594 10" fill="none" stroke="currentColor" strokeWidth="8" /></svg></span></h1><p>{copy.hero.text}</p><div className="stationery-hero-actions"><a className="stationery-button" href="#stationery-range">{copy.hero.cta}<ArrowUpRight size={20} /></a><a className="stationery-subtle-link" href="#stationery-value">{copy.hero.secondary}<ArrowRight size={16} /></a></div><span className="stationery-footnote"><span />{copy.hero.note}</span></div>
         <div className="supply-art" aria-hidden="true"><span className="supply-coordinate">M / 001 — EVERYDAY GOODS</span><div className="supply-orbit" /><div className="supply-notebook"><span>{copy.hero.notebook}</span><div className="notebook-star">✳</div><small>MAAYA / STATIONERY</small></div><div className="supply-pencil" /><div className="supply-pencil supply-pencil-second" /><Paperclip className="supply-clip" size={80} strokeWidth={1.6} /><span className="supply-stamp"><LineBreaks>{copy.hero.stamp}</LineBreaks></span><div className="supply-label"><LineBreaks>{copy.hero.artLabel}</LineBreaks></div><span className="supply-art-bottom">WRITE. MAKE. REPEAT. ↗</span></div>
       </section>
-      <div className="stationery-strip"><div className="stationery-strip-track">{[0, 1].map(repeat => <div className="stationery-strip-group" key={repeat} aria-hidden={repeat === 1 ? true : undefined}>{copy.strip.map(item => <span key={item}><span aria-hidden="true">✳</span>{item}</span>)}</div>)}</div></div>
+      <ShoppingInfoStrip shop="stationery" label="About shopping at Maaya Stationery"
+        items={copy.strip.map(label => ({ label, icon: <span aria-hidden="true">✳</span> }))} />
       <section id="stationery-range" className="stationery-range stationery-section"><Reveal className="stationery-section-heading"><span className="stationery-kicker">{copy.range.eyebrow}</span><div><h2>{copy.range.title}</h2><p>{copy.range.text}</p></div></Reveal><div className="supply-categories">{copy.range.items.map((item, index) => { const Icon = [Pencil, Package, Paperclip, Scissors][index]; return <article key={item.label} className={`supply-category category-${index}`}><div className="supply-category-art" aria-hidden="true"><span>0{index + 1}</span><Icon size={76} strokeWidth={1} /><ArrowUpRight size={22} /></div><span className="stationery-kicker">{item.label}</span><h3>{item.title}</h3><p>{item.text}</p></article> })}</div></section>
       <StationeryShowcase />
       <section id="stationery-value" className="stationery-value stationery-section" aria-labelledby="stationery-value-title">
@@ -114,7 +115,7 @@ export function Stationery() {
       <StationeryShopDetails />
       <ShopHighlights shop="stationery" />
     </main>
-    <footer className="stationery-footer"><div className="stationery-footer-top"><div><Link className="stationery-logo" href="/stationery" aria-label={copy.brand.homeLabel}>{logo}</Link><p>{copy.footer.tagline}</p></div><nav aria-label="Stationery footer navigation">{links.map(link => <a key={link.href} href={link.href}>{link.label}</a>)}</nav><div className="stationery-footer-sister"><span>{copy.footer.sister}</span><Link href="/collection">{copy.footer.books}<ArrowUpRight size={18} /></Link></div></div><div className="stationery-footer-bottom"><span>© {new Date().getFullYear()} {copy.footer.copyright}</span><a href="#stationery-top">{copy.footer.top}<ArrowUp size={16} /></a></div></footer>
+    <footer className="stationery-footer"><div className="stationery-footer-top"><div><Link className="stationery-logo" href="/stationery">{logo}</Link><p>{copy.footer.tagline}</p></div><nav aria-label="Stationery footer navigation">{links.map(link => <a key={link.href} href={link.href}>{link.label}</a>)}</nav><div className="stationery-footer-sister"><span>{copy.footer.sister}</span><Link href="/collection">{copy.footer.books}<ArrowUpRight size={18} /></Link></div></div><div className="stationery-footer-bottom"><span>© {new Date().getFullYear()} {copy.footer.copyright}</span><a href="#stationery-top">{copy.footer.top}<ArrowUp size={16} /></a></div></footer>
   </div></MotionConfig>
 }
 

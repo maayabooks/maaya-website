@@ -68,8 +68,8 @@
   inset: 0;
   z-index: 1;
   background:
-    linear-gradient(90deg, var(--scene-background) 0 34%, color-mix(in srgb, var(--scene-background) 72%, transparent) 47%, transparent 75%),
-    linear-gradient(180deg, #0009, transparent 26%);
+    linear-gradient(90deg, var(--scene-background) 0 34%, color-mix(in srgb, var(--scene-background) 87%, transparent) 51%, transparent 76%),
+    linear-gradient(180deg, #000b 0 var(--storefront-header-height), transparent max(27%, 125px));
   pointer-events: none;
 }
 .scene-artwork img { position: absolute; inset: 0 0 0 auto; width: 72%; height: 100%; display: block; object-fit: cover; object-position: center 53%; animation: scene-photo-in var(--scene-entrance); }
@@ -138,7 +138,7 @@
   .scene-copy p { font-size: 1rem; margin: 14px 0 12px; }
   .scene-artwork { position: relative; inset: auto; margin-bottom: -16px; }
   .scene-artwork img { width: 100%; object-position: 64% center; }
-  .scene-artwork::after { background: linear-gradient(0deg, var(--scene-background), transparent 43%), linear-gradient(180deg, #0009, transparent 48%); }
+  .scene-artwork::after { background: linear-gradient(0deg, var(--scene-background), transparent 43%), linear-gradient(180deg, #000b 0 var(--storefront-header-height), transparent max(48%, 100px)); }
   .scene-navigation { gap: 6px; padding-inline: 4%; }
   .scene-featured { gap: 0; }
   .scene-featured button { position: relative; display: grid; place-items: center; min-width: 24px; width: min(7.5vw, 42px); padding: 0; border: 0; }

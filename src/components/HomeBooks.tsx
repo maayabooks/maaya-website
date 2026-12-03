@@ -92,12 +92,14 @@ export function HomeBooks({ activeId, shelfCategories, onCategoryChange, onPrevi
           const { whatsapp, email } = buildShelfInquiryUrls(book)
           const label = <div className="best-seller-book-label"><strong lang={'primaryLanguage' in book ? book.primaryLanguage.id : 'en'} dir={'primaryLanguage' in book ? book.primaryLanguage.direction : 'ltr'} title={book.title}>{book.title}</strong><span title={book.author}>{book.author}</span></div>
           return <li key={book.id}>
-            <button type="button" className="best-seller-book" aria-label={format(ui.accessibility.previewBook, { title: book.title })} aria-haspopup="dialog" onClick={() => onPreview(book)}>
+            <div className="best-seller-book">
               <div className="best-seller-book-stage">{'coverFile' in book
                 ? <PublisherCover book={book} className="best-seller-publisher-cover" />
                 : <Cover book={book} />}</div>
               {label}
-            </button>
+              <button type="button" className="book-preview-trigger" aria-label={format(ui.accessibility.previewBook, { title: book.title })}
+                aria-haspopup="dialog" onClick={() => onPreview(book)} />
+            </div>
             {showPrices && <div className="best-seller-price"><BookPrice bookId={book.id} /></div>}
             {whatsapp || email ? <div className="best-seller-actions">
               <AddToCartButton book={book} />

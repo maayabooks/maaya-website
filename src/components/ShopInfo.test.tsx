@@ -27,7 +27,7 @@ describe('shared shop information', () => {
     expect(screen.getByText(content.visit.address[1])).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Instagram' })).toBeTruthy()
     expect(screen.getByRole('link', { name: content.contact.email })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Open in Maps' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Open in Maps/ })).toBeTruthy()
     expect(document.querySelector('iframe')).toBeNull()
   })
 

@@ -14,7 +14,13 @@ export function Overlay({ children, title, close, bookPreview = false, drawer = 
     const element = ref.current
     element?.showModal()
     element?.querySelector<HTMLElement>('[data-dialog-initial-focus]')?.focus()
-    return () => { element?.close(); if (previous?.isConnected) previous.focus({ preventScroll: true }) }
+    return () => {
+      const focused = document.activeElement
+      element?.close()
+      if (previous?.isConnected && (!focused || focused === document.body || element?.contains(focused))) {
+        previous.focus({ preventScroll: true })
+      }
+    }
   }, [])
   const dialogClass = 'animated-dialog' + (bookPreview ? ' book-preview-dialog' : '') + (drawer ? ' bookshelf-drawer' : '') + (present ? '' : ' leaving') + (className ? ' ' + className : '')
   return <motion.dialog

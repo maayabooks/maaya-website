@@ -17,7 +17,7 @@ export function AddToCartButton({ book, compact = false, descriptionId }: { book
   const cart = useContext(BookshelfContext)
   if (!cart) return null
   const added = cart.saved.includes(book.id)
-  const label = added ? book.title + ' is in your cart' : 'Add to cart: ' + book.title
+  const label = (added ? 'In cart: ' : 'Add to cart: ') + book.title
   return <button type="button" className={'add-to-cart' + (compact ? ' add-to-cart-compact' : '')}
     aria-label={label} aria-disabled={added} aria-describedby={descriptionId} title={label}
     onClick={() => { if (!added) cart.add(book.id) }}>
@@ -39,10 +39,12 @@ export function BookshelfContents({ books, onPreview, onClose }: { books: ShelfB
     {books.length ? <>
       <ul className="bookshelf-list">
         {books.map(book => <li key={book.id} className="bookshelf-row">
-          <button type="button" className="bookshelf-book" onClick={() => onPreview(book)} aria-haspopup="dialog" aria-label={format(ui.accessibility.previewBook, { title: book.title })}>
+          <div className="bookshelf-book">
             {'coverFile' in book ? <PublisherCover book={book} /> : <Cover book={book} />}
             <span><strong>{book.title}</strong><small>{book.author}</small></span>
-          </button>
+            <button type="button" className="book-preview-trigger" onClick={() => onPreview(book)}
+              aria-haspopup="dialog" aria-label={format(ui.accessibility.previewBook, { title: book.title })} />
+          </div>
           <button type="button" className="bookshelf-remove icon-button" aria-label={'Remove from cart: ' + book.title} onClick={() => { heading.current?.focus({ preventScroll: true }); cart?.remove(book.id) }}><X size={17} aria-hidden="true" /></button>
           <BookPrice bookId={book.id} />
         </li>)}

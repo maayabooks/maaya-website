@@ -186,7 +186,7 @@ dialog.bookshelf-drawer { inset: 14px 14px 14px auto; margin: 0; width: min(450p
 .best-seller-book-label strong, .best-seller-book-label > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; align-self: start; overflow: hidden; line-height: 1.3; }
 .best-seller-book-label strong { font-size: 1rem; }
 .best-seller-book-label > span { font-size: .85rem; color: var(--muted); }
-.best-seller-book:is(:hover, :focus-visible) strong { text-decoration: underline; }
+.best-seller-book:is(:hover, :focus-within) strong { text-decoration: underline; }
 .shelf-preview-stage { background: var(--shop-wash, var(--panel)); }
 .shelf-preview-stage img { width: min(200px, 100%); height: auto; max-height: 290px; object-fit: contain; }
 .book-preview-dialog::backdrop { background: #100e0db8; backdrop-filter: blur(7px); }

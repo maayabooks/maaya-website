@@ -61,6 +61,25 @@ async function openRoute(path: string) {
   await waitFor(() => expect(document.querySelector('#page-content[inert]')).toBeNull())
 }
 describe('bookshop journeys', () => {
+  it.each(['/', '/stationery'])('lets visitors stop scrolling information and keep it stopped on %s', route => {
+    render(<RealApp route={route} />)
+    const stop = screen.getByRole('button', { name: 'Stop scrolling shopping information' })
+    const strip = stop.closest('[data-stopped]')
+    expect(strip?.getAttribute('data-stopped')).toBe('false')
+    fireEvent.click(stop)
+    fireEvent.blur(stop)
+    expect(strip?.getAttribute('data-stopped')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: 'Start scrolling shopping information' }))
+    expect(strip?.getAttribute('data-stopped')).toBe('false')
+  })
+
+  it('leaves the skip link first on entry and moves focus into the page when activated', () => {
+    render(<RealApp route="/" />)
+    expect(document.activeElement).toBe(document.body)
+    fireEvent.click(screen.getByRole('link', { name: ui.accessibility.skipContent }))
+    expect(document.activeElement?.id).toBe('page-content')
+  })
+
   it('keeps the stationery theme preference separate from the bookstore', async () => {
     localStorage.setItem('dog-ear-theme', JSON.stringify('light'))
     const view = render(<RealApp route="/stationery" />)
@@ -236,7 +255,12 @@ describe('bookshop journeys', () => {
       Object.defineProperty(hover, 'pointerType', { value: 'mouse' })
       fireEvent(hero, hover)
       fireEvent.pointerOut(hero)
-      fireEvent.focusIn(scenes.getByRole('button', { name: 'Next scene' }))
+      const next = scenes.getByRole('button', { name: 'Next scene' })
+      fireEvent.focusIn(next)
+      await tick(11000)
+      expect(countdown.dataset.running).toBe('false')
+      expect(scenes.getByRole('heading', { name: 'One more chapter.' })).toBeTruthy()
+      fireEvent.focusOut(next, { relatedTarget: document.body })
       await tick(0)
       expect(countdown.dataset.running).toBe('true')
       scroll(400)
@@ -382,7 +406,7 @@ describe('bookshop journeys', () => {
     expect(shop.queryByRole('heading', { name: 'Courier delivery' })).toBeNull()
     expect(shop.queryByRole('heading', { name: 'Coupons and offers' })).toBeNull()
     expect(shop.queryByText(/demo shop details/i)).toBeNull()
-    const directions = shop.getByRole('link', { name: 'Open in Maps' }) as HTMLAnchorElement
+    const directions = shop.getByRole('link', { name: /Open in Maps/ }) as HTMLAnchorElement
     expect(new URL(directions.href).searchParams.get('query')).toBe(shopDetails.visit.coordinates)
     expect(directions.className).toBe('shop-map-art')
     expect(directions.querySelector('.shop-map-button')?.textContent).toBe('Open in Maps')
@@ -516,7 +540,7 @@ describe('bookshop journeys', () => {
     const add = actions.getByRole('button', { name: 'Add to cart: Before the Coffee Gets Cold' })
     expect(Array.from(add.nextElementSibling!.children)).toEqual([whatsapp, email])
     fireEvent.click(add)
-    const added = actions.getByRole('button', { name: 'Before the Coffee Gets Cold is in your cart' })
+    const added = actions.getByRole('button', { name: 'In cart: Before the Coffee Gets Cold' })
     expect(added.getAttribute('aria-disabled')).toBe('true')
     fireEvent.click(added)
     expect(screen.getByRole('button', { name: 'Cart, 1 book' })).toBeTruthy()
@@ -543,7 +567,7 @@ describe('bookshop journeys', () => {
     await openRoute('/about')
     await screen.findByRole('heading', { name: 'For the love of the page.' })
     expect(screen.getByAltText('An open book on a wooden bench shaded by ferns')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Open in Maps' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Open in Maps/ })).toBeTruthy()
     expect(screen.getByText('Can I buy books here?')).toBeTruthy()
     await openRoute('/not-a-page')
     await screen.findByRole('heading', { name: 'This page wandered off.' })
