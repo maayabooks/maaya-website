@@ -1,12 +1,12 @@
 :root {
   --selection-background: var(--home-accent);
   --selection-text: var(--paper);
-  --margin-tan: #ead2a4;
+  --maaya-tan: #ead2a4;
   --home-accent: var(--scene-ink, #765024);
   --home-accent-edge: color-mix(in srgb, var(--home-accent) 30%, var(--line));
   --journal-surface: #f6efe4;
 }
-:root[data-theme=dark] { --home-accent: var(--scene-light, var(--margin-tan)); --journal-surface: #281f1a; }
+:root[data-theme=dark] { --home-accent: var(--scene-light, var(--maaya-tan)); --journal-surface: #281f1a; }
 
 /* The live hero takes precedence. Other pages use the last palette seen in this tab. */
 .scene-palette-midnight, :root:has(.scene-hero.scene-palette-midnight), :root[data-storefront-palette=midnight]:where(:not(:has(.scene-hero))) { --scene-light: #afcfe7; --scene-ink: #315875; --scene-night: #172632; --scene-background: #111e2b; }
@@ -262,10 +262,22 @@ a.article-byline:focus-visible { outline: 2px solid var(--home-accent); outline-
 .home-shop-heading h2 { font-size: clamp(1.85rem, 3.4vw, 3.1rem); line-height: 1.05; letter-spacing: -.025em; }
 .home-shop-heading > a { align-self: end; }
 .home-visit-layout { align-items: stretch; border-top: 1px solid var(--home-accent-edge); padding-top: clamp(16px, 2.3vw, 30px); }
-.shop-map-art { position: relative; isolation: isolate; display: grid; place-items: center; min-height: 290px; margin: 0; overflow: hidden; border: 1px solid var(--home-accent-edge); background: var(--scene-background); }
-.shop-map-art > img { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; filter: grayscale(1) invert(1); mix-blend-mode: screen; opacity: .34; }
-.shop-map-art::after { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse, transparent 28%, #0005); pointer-events: none; }
-.shop-map-pin { display: grid; justify-items: center; gap: 7px; padding: 10px 15px; background: var(--scene-background); color: var(--scene-light); font-size: .78rem; }
+.shop-map-art {
+  --map-ink: var(--scene-light, var(--maaya-tan));
+  --map-base: var(--scene-background, #28221b);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-height: 290px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--home-accent-edge);
+  background: color-mix(in srgb, var(--map-base) 76%, var(--map-ink));
+}
+.shop-map-art > img { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; filter: grayscale(1) invert(1); mix-blend-mode: luminosity; opacity: .38; }
+.shop-map-art::after { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse, transparent 28%, var(--map-base)); pointer-events: none; }
+.shop-map-pin { display: grid; justify-items: center; gap: 7px; padding: 10px 15px; background: var(--map-base); color: var(--map-ink); font-size: .78rem; }
 .shop-map-art .shop-map-button { position: absolute; inset: auto auto 14px 14px; background: var(--home-accent); color: var(--paper); }
 .shop-map-art:is(:hover, :focus-visible) .shop-map-button { background: var(--paper); color: var(--home-accent); }
 .shop-info .shop-intro.home-visit-copy { display: flex; flex-direction: column; justify-content: center; align-items: start; gap: clamp(16px, 2vw, 24px); margin: 0; }

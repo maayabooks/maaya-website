@@ -16,7 +16,7 @@ export function OurStory() {
         <h1 data-scroll-reveal>{pages.about.title}</h1>
         <p data-scroll-reveal>{withBrand(opening)}</p>
       </div>
-      <img data-scroll-reveal src={publicPath('/margin-shop-counter.webp')} alt="Two books and a paper-wrapped parcel on a sunlit bookshop counter" fetchPriority="high" />
+      <img data-scroll-reveal src={publicPath('/assets/maaya-shop-counter.webp')} alt="Two books and a paper-wrapped parcel on a sunlit bookshop counter" fetchPriority="high" />
     </header>
 
     <section className="our-story-spread our-story-spread-reversed" aria-labelledby="story-invitation-title">
@@ -25,7 +25,7 @@ export function OurStory() {
         <h2 data-scroll-reveal id="story-invitation-title">{about.story.title.join(' ')}</h2>
         {invitation && <p data-scroll-reveal>{withBrand(invitation)}</p>}
       </div>
-      <img data-scroll-reveal src={publicPath('/margin-daylight.webp')} alt="An open book on a wooden bench shaded by ferns" loading="lazy" decoding="async" />
+      <img data-scroll-reveal src={publicPath('/assets/maaya-daylight.webp')} alt="An open book on a wooden bench shaded by ferns" loading="lazy" decoding="async" />
     </section>
 
     <section className="our-story-spread" aria-labelledby="story-today-title">
@@ -35,7 +35,7 @@ export function OurStory() {
         {shopToday && <p data-scroll-reveal>{withBrand(shopToday)}</p>}
         <Link data-scroll-reveal className="home-inline-link" href="/collection">{about.story.linkLabel}<ArrowRight size={16} aria-hidden="true" /></Link>
       </div>
-      <img data-scroll-reveal src={publicPath('/margin-journal-desk.webp')} alt="An open notebook with a fountain pen on a desk by the window" loading="lazy" decoding="async" />
+      <img data-scroll-reveal src={publicPath('/assets/maaya-journal-desk.webp')} alt="An open notebook with a fountain pen on a desk by the window" loading="lazy" decoding="async" />
     </section>
 
     <ShopInfo homeLayout detailed />

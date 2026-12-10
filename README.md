@@ -21,11 +21,11 @@ npm run build
 npm run build:pages  # GitHub Pages static export
 ```
 
-The commands prepare content automatically. `npm run content:prepare` validates the sibling repository and generates ignored `.cache/content/*.json` imports and `public/book-covers/` assets. These are disposable build outputs, never editable source. No website seed JSON or cover images are tracked. Schemas and the content rendering code stay in `src/content/`.
+The commands prepare content automatically. `npm run content:prepare` validates the sibling repository and copies its storefront artwork and logos from `assets/` to `public/assets/`, its cached covers to `public/book-covers/`, and its JSON to `.cache/content/`. Edit the source in the content repository. Schemas and rendering code stay in the website repository.
 
 ## Editing and publishing
 
-Run `npm run studio` from the website directory and open [Margin Studio](http://127.0.0.1:3012/studio). Studio opens in Journal. Use the header to switch workspaces and themes. When leaving with unsaved edits, Studio asks whether to save, discard, or keep editing. Studio saves to the local content repository.
+Run `npm run studio` from the website directory and open [Maaya Studio](http://127.0.0.1:3012/studio). Studio opens in Journal. Use the header to switch workspaces and themes. When leaving with unsaved edits, Studio asks whether to save, discard, or keep editing. Studio saves to the local content repository.
 
 Use **Save, commit & push** in the Studio header to save the current form and publish the content repo using `CONTENT_REPO_URL` and your local Git credentials. Closing the Studio tab requests publication of content already saved to disk. Stopping Studio normally from the terminal also attempts publication and reports the result there. Save any open book or category dialog before closing.
 

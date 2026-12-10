@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Margin reading-lists content",
+  "title": "Maaya reading-lists content",
   "type": "object",
   "additionalProperties": false,
   "required": [

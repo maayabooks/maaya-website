@@ -5,12 +5,19 @@ import { promisify } from 'node:util'
 import { createHash, randomUUID } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 import { validateContent } from './validate-content.mjs'
+import shelfPicks from '../src/home-shelf-picks.json' with { type: 'json' }
 
 import { root, names, contentRepository } from './content-paths.mjs'
 export { root, names }
 const execute = promisify(execFile)
 const digest = data => createHash('sha256').update(data).digest('hex')
 const studioImageLimit = 2 * 1024 * 1024
+const storefrontAssetPaths = [
+  'chennai-area-preview.webp', 'maaya-daylight.webp', 'maaya-exam-prep.webp', 'maaya-journal-desk.webp',
+  'maaya-shop-counter.webp', 'maaya-warm-travel.webp', 'maaya-windy-night.webp', 'study-desk.webp',
+  'logo-dark-extended.svg', 'logo-dark.svg', 'logo-light-extended.svg', 'logo-light.svg',
+  ...new Set(Object.values(shelfPicks).flat().map(book => 'home-covers/' + book.coverFile)),
+].map(file => 'assets/' + file)
 function studioImageExtension(bytes) {
   if (bytes.subarray(0, 3).toString('hex') === 'ffd8ff') return 'jpg'
   if (bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a') return 'png'
@@ -43,7 +50,7 @@ async function regularRead(base, relative) {
   if (!(await fs.stat(current)).isFile()) throw new Error('Expected a content file: ' + relative)
   return fs.readFile(current)
 }
-// Only these JSONs and manifest-referenced images cross the repository boundary.
+// Copy storefront assets and the images referenced by content, alongside the JSON files.
 function journalImagePaths(journal) {
   return new Set(journal.articles.flatMap(({ image, author }) => [image?.path, author?.image]).filter(Boolean))
 }
@@ -64,6 +71,10 @@ export async function readBundle(directory, website = false) {
   }
   const errors = validateContent(content)
   if (errors.length) throw new Error(errors.slice(0, 6).join('\n'))
+  for (const asset of storefrontAssetPaths) {
+    const bytes = await regularRead(directory, (website ? 'public/' : '') + asset)
+    files.set(asset, bytes)
+  }
   const bytes = await regularRead(directory, coverDir + '/manifest.json')
   const manifest = JSON.parse(bytes)
   if (manifest.version !== 1 || !manifest.books || typeof manifest.books !== 'object') throw new Error('Invalid cover manifest.')

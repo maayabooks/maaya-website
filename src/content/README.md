@@ -1,14 +1,14 @@
 > Edit the JSON files in the sibling content repository, under `../content/content/` or `../maaya-content/content/`. The website’s `.cache/content/` directory is a generated build snapshot.
 
-# Editing Margin’s content
+# Editing Maaya’s content
 
-The JSON files hold most published copy, the main catalogue, and shop details. React handles layout and behavior. The homepage’s supplemental publisher picks live in the website source.
+The JSON files hold most published copy, the main catalogue, and shop details. React handles layout and behavior.
 
 Run `npm run content:prepare` from the website after editing the source JSON to refresh and validate the local snapshot.
 
 Edit hero slides in Studio. `home.json` stores the slide order in `scenes.featured` and the slide content, accent, and uploaded artwork references in `scenes.copy`. The first slide opens the homepage and each hero button jumps to its matching Bestsellers shelf.
 
-Choose which books to prioritise using `collection.featuredBookIds` in `home.json`. The publisher-listed College guides, Exam books, and supplemental Travel and Nature picks are in [home-shelf-picks.json](../home-shelf-picks.json). Their cover files live under `public/home-covers/`. Set the featured journal slug and its teaser copy in the `journal` section of `home.json`.
+Choose which books to prioritise using `collection.featuredBookIds` in `home.json`. The catalogue and Bestsellers use the same Studio books and uploaded covers. Set the featured journal slug and its teaser copy in the `journal` section of `home.json`.
 
 ## File map
 

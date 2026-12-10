@@ -287,7 +287,7 @@ function BookEditorDialog({ book, categoryId, catalogue, close, save }: {
   const storedImage = book && catalogue.bookCoverImages?.[book.id]
   const image = storedImage ? publicPath('/' + storedImage)
     : book && ('coverFile' in book
-      ? publicPath('/home-covers/' + book.coverFile)
+      ? publicPath('/assets/home-covers/' + book.coverFile)
       : cachedCoverUrl({ ...book, languageIds: book.languageIds ?? [] }, coverManifest))
 
   return <BookDialog heading={book ? 'Edit book' : 'New book'} className={styles.bookEditorDialog} busy={busy} close={close}>

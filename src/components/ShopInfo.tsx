@@ -82,7 +82,7 @@ export function ShopInfo({ detailed = false, data = content, showCourier = true,
   </div>
 
   const mapArtwork = <>
-    <img src={publicPath('/chennai-area-preview.webp')} alt="" loading="lazy" width="620" height="620" />
+    <img src={publicPath('/assets/chennai-area-preview.webp')} alt="" loading="lazy" width="620" height="620" />
     <span className="shop-map-pin" aria-hidden="true"><MapPin size={24} /><span>Chennai area map</span></span>
   </>
   const homeMap = directions

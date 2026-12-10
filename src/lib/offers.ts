@@ -1,6 +1,17 @@
 import content from '../../.cache/content/offers.json'
 
-export type Offer = Omit<(typeof content.items)[number], 'startsAt' | 'endsAt'> & {
+export type Offer = {
+  id: string
+  enabled: boolean
+  badge: string
+  title: string
+  highlight: string
+  description: string
+  theme: 'sage' | 'butter' | 'clay'
+  code: string
+  terms: string
+  cta: { label: string; href: string; newTab: boolean }
+  bookIds: number[]
   startsAt: string | null
   endsAt: string | null
 }

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import offer from '../test/offer.json'
 import { activeOffers, offers, type OffersConfig } from './offers'
 
 describe('scheduled offers', () => {
   const now = Date.parse('2026-09-21T12:00:00Z')
-  const base = offers.items[0]
+  const base = { ...offer, theme: 'sage' as const }
   it('honours enabled flags, start/end boundaries, editorial order, and limits', () => {
     const config: OffersConfig = { ...offers, enabled: true, maxVisible: 2, items: [
       { ...base, id: 'disabled', enabled: false },

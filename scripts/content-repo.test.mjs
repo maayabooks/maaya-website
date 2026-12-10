@@ -24,8 +24,8 @@ async function fixture() {
 }
 describe('sibling content repository', () => {
   it('keeps content outside the website and rejects unsafe repo configuration', () => {
-    expect(configuration({}, '/workspace/website').checkout).toBe('/workspace/content')
-    expect(configuration({ CONTENT_REPO_DIR: '../data' }, '/workspace/website').checkout).toBe('/workspace/data')
+    expect(configuration({}, '/workspace/website').checkout).toBe(path.resolve('/workspace/content'))
+    expect(configuration({ CONTENT_REPO_DIR: '../data' }, '/workspace/website').checkout).toBe(path.resolve('/workspace/data'))
     for (const website of ['/workspace/website', '/workspace/website/']) expect(() => configuration({ CONTENT_REPO_DIR: './data' }, website)).toThrow('outside')
     for (const url of ['https://token@github.com/example/books', 'https://evil.example/repo', '--upload-pack=evil']) expect(() => configuration({ CONTENT_REPO_URL: url })).toThrow()
     expect(() => configuration({ CONTENT_REPO_BRANCH: '../main' })).toThrow()
@@ -34,11 +34,14 @@ describe('sibling content repository', () => {
     const { website, config, files } = await fixture()
     await fs.writeFile(path.join(config.checkout, '.env'), 'SECRET=must-not-export')
     expect(bundleHash(await readBundle(website, true))).toBe(bundleHash(files))
-    expect([...files.keys()].every(file => /^(content|book-covers)\//.test(file))).toBe(true)
+    expect([...files.keys()].every(file => /^(content|assets|book-covers|journal-images|hero-images|studio-book-covers)\//.test(file))).toBe(true)
+    expect(files.has('assets/logo-light.svg')).toBe(true)
+    const catalog = JSON.parse(files.get('content/catalog.json'))
+    expect(files.has(catalog.bookCoverImages[catalog.books[0].id])).toBe(true)
     await expect(fs.stat(path.join(website, 'src/content/home.json'))).rejects.toThrow()
-    const file = path.join(config.checkout, 'content/home.json')
-    await fs.rename(file, file + '.original')
-    await fs.symlink(file + '.original', file)
+    const target = path.join(config.checkout, process.platform === 'win32' ? 'assets' : 'content/home.json')
+    await fs.rename(target, target + '.original')
+    await fs.symlink(target + '.original', target, process.platform === 'win32' ? 'junction' : 'file')
     await expect(prepareContent(config)).rejects.toThrow('Symlinks')
   })
   it('builds and publishes edits directly from the sibling repo while protecting remote changes', async () => {
@@ -79,7 +82,9 @@ describe('sibling content repository', () => {
     const freshConfig = { ...configuration({ CONTENT_REPO_DIR: '../fresh-content' }, freshWebsite), repo: config.repo }
     await prepareContent(freshConfig)
     expect(await git(freshConfig.checkout, ['remote', 'get-url', 'origin'])).toBe(config.repo)
-    expect(bundleHash(await readBundle(freshWebsite, true))).toBe(bundleHash(await readBundle(config.checkout)))
+    const freshBundle = await readBundle(freshWebsite, true)
+    expect(bundleHash(freshBundle)).toBe(bundleHash(await readBundle(freshConfig.checkout)))
+    expect(freshBundle.has('assets/logo-dark-extended.svg')).toBe(true)
   })
   it('does not publish unrelated staged files', async () => {
     const { config } = await fixture()

@@ -32,7 +32,7 @@
 
 .scene-hero {
   --scene-text: #fbf8ed;
-  --scene-accent: var(--scene-light, var(--margin-tan));
+  --scene-accent: var(--scene-light, var(--maaya-tan));
   --scene-edge: #ffffff38;
   --scene-entrance: 500ms ease-out both;
   display: grid;

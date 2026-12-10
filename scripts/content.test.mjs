@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import offer from '../src/test/offer.json' with { type: 'json' }
 import { loadContent, validateContent } from './validate-content.mjs'
 
 describe('editable JSON content', () => {
   it('accepts real Next.js offer routes and legacy hash links', () => {
     const content = loadContent()
-    for (const href of ['/collection', '/book/7', '#/collection']) {
+    content.offers.items = [structuredClone(offer)]
+    for (const href of ['/collection', '/book/' + content.catalog.books[0].id, '#/collection']) {
       content.offers.items[0].cta.href = href
       expect(validateContent(content)).toEqual([])
     }
@@ -38,7 +40,7 @@ describe('editable JSON content', () => {
     expect(validateContent(content)).toEqual([])
     content.site.brand.name = 'A Different Bookshop'
     content.catalog.books[0].title = 'A changed title'
-    content['reading-lists'].lists[0].ids.push(1)
+    content['reading-lists'].lists[0].ids.push(content.catalog.books.at(-1).id)
     content.inquiry.businessNumber = '12025550123'
     expect(validateContent(content)).toEqual([])
   })
@@ -47,7 +49,7 @@ describe('editable JSON content', () => {
     content.catalog.books[0].genreId = 'missing'
     content.catalog.books[1].id = content.catalog.books[0].id
     content.home.hero.featuredBookIds[0] = 999
-    content.journal.articles[0].book = 888
+    content['reading-lists'].lists[0].ids.push(888)
     const errors = validateContent(content).join('\n')
     expect(errors).toContain('unknown genre')
     expect(errors).toContain('duplicate id')
@@ -57,7 +59,7 @@ describe('editable JSON content', () => {
   it('rejects invalid structure, unsupported cover styles, and misspelled message tokens', () => {
     const content = loadContent()
     delete content.ui.shelf.emptyTitle
-    content.catalog.books[0].cover.style = 'unknown-style'
+    content.catalog.books[0].cover = { style: 'unknown-style', footer: 'Test' }
     expect(validateContent(content).length).toBeGreaterThan(0)
     const badTemplate = loadContent()
     badTemplate.inquiry.body.bookLine = '{number}. {titlle} — {author}'
@@ -86,6 +88,7 @@ describe('editable JSON content', () => {
 
   it('rejects offers with invalid placement, references, dates, or unsafe links', () => {
     const content = loadContent()
+    content.offers.items = [structuredClone(offer)]
     content.offers.position = 'unknown-position'
     expect(validateContent(content).join('\n')).toContain('offers.json/position')
     content.offers.position = 'after-hero'

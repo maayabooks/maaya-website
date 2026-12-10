@@ -177,7 +177,7 @@ export function Studio({ workspace, initialTheme = 'system' }: { workspace: Work
 
   return <div className={styles.studio} data-studio-theme={theme}>
     <header className={styles.header}>
-      <a className={styles.homeLink} href={workspacePath('journal')} onClick={follow}>Margin Studio</a>
+      <a className={styles.homeLink} href={workspacePath('journal')} onClick={follow}>Maaya Studio</a>
       <nav aria-label="Studio workspaces">
         {workspaces.map(item => <a key={item.id} href={workspacePath(item.id)} onClick={follow} aria-current={workspace === item.id ? 'page' : undefined}>{item.label}</a>)}
       </nav>
@@ -192,7 +192,7 @@ export function Studio({ workspace, initialTheme = 'system' }: { workspace: Work
           onToggle={() => {
             const preference = isDark ? 'light' : 'dark'
             setTheme(preference)
-            document.cookie = 'marginStudioTheme=' + preference + '; Path=' + publicPath('/studio') + '; Max-Age=31536000; SameSite=Lax'
+            document.cookie = 'maayaStudioTheme=' + preference + '; Path=' + publicPath('/studio') + '; Max-Age=31536000; SameSite=Lax'
           }} />
       </div>
     </header>

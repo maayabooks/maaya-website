@@ -12,7 +12,7 @@ describe('pre-rendered routes and metadata', () => {
     expect(pageMetadata('/reading-lists').noindex).toBe(true)
   })
   it('provides book-specific metadata and structured data', () => {
-    const metadata = pageMetadata('/book/1')
+    const metadata = pageMetadata('/book/' + books[0].id)
     expect(metadata.title).toContain(books[0].title)
     expect(metadata.description).toBe(books[0].description)
     expect(metadata.book?.['@type']).toBe('Book')

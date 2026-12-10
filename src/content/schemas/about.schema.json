@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Margin about content",
+  "title": "Maaya about content",
   "type": "object",
   "additionalProperties": false,
   "required": [

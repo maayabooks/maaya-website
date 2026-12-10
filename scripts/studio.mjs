@@ -4,7 +4,7 @@ import { root } from './content-paths.mjs'
 import { handleStudioContent, handleStudioPublish, publishStudioContent } from './studio-content.mjs'
 import { handleStudioGoogleBooks } from './studio-google-books.mjs'
 
-process.env.MARGIN_STUDIO = '1'
+process.env.MAAYA_STUDIO = '1'
 process.env.STATIC_EXPORT = '0'
 const hostname = '127.0.0.1'
 const port = 3012

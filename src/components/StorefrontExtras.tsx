@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { ArrowUpRight, ChevronLeft, ChevronRight, BookOpen, MapPin, NotebookPen, Pencil, Pause, Play, Quote, Star, Truck } from 'lucide-react'
-import { stationery } from '../content'
+import { site, stationery } from '../content'
 import { publicPath } from '../lib/site-url'
 import { shopReviews } from '../shop-reviews'
 import { SiteLink as Link } from './SiteLink'
@@ -35,7 +35,7 @@ export function ShoppingInfoStrip({ shop, label, items }: {
 }
 
 export function BookshopTrustStrip() {
-  return <ShoppingInfoStrip shop="bookshop" label="About shopping at Margin"
+  return <ShoppingInfoStrip shop="bookshop" label={`About shopping at ${site.brand.name}`}
     items={trustItems.map(({ Icon, label }) => ({ label, icon: <Icon size={19} strokeWidth={1.6} aria-hidden="true" /> }))} />
 }
 
@@ -88,9 +88,9 @@ export function ShopHighlights({ shop }: { shop: keyof typeof shopReviews }) {
 
   const teaser = fromBookshop ? stationery.promo : {
     eyebrow: 'MEET OUR SISTER SHOP',
-    title: 'Find your next read at Margin.',
+    title: `Find your next read at ${site.brand.name}.`,
     text: 'Browse handpicked books for school, travel and the quiet hours in between.',
-    link: 'Visit Margin Bookshop',
+    link: `Visit ${site.brand.name} Bookshop`,
   }
 
   const teaserDetails = fromBookshop
@@ -135,7 +135,7 @@ export function ShopHighlights({ shop }: { shop: keyof typeof shopReviews }) {
       </div>
       {fromBookshop
         ? <div className="shop-teaser-stationery-art" aria-hidden="true"><NotebookPen strokeWidth={1.15} /><Pencil strokeWidth={1.15} /></div>
-        : <img className="shop-teaser-book-art" src={publicPath('/margin-shop-counter.webp')} alt="" loading="lazy" decoding="async" />}
+        : <img className="shop-teaser-book-art" src={publicPath('/assets/maaya-shop-counter.webp')} alt="" loading="lazy" decoding="async" />}
     </section>
   </div>
 }

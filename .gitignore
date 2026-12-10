@@ -35,6 +35,7 @@ dist-ssr
 *.sw?
 
 # Generated from the sibling content repository
+public/assets/
 public/book-covers/
 public/journal-images/
 public/hero-images/

@@ -8,6 +8,13 @@ body { min-height: 100vh; min-height: 100dvh; background-color: var(--paper); }
   /* Extend the painted rule without widening the header or its contents. */
   border-image: linear-gradient(var(--header-rule, var(--line)), var(--header-rule, var(--line))) 1 / 0 0 1px / 0 100vmax 0;
 }
+.bookshop-logo { display: block; width: clamp(112px, 11.5vw, 158px); }
+.bookshop-logo img { display: block; width: 100%; height: auto; }
+.bookshop-logo .bookshop-logo-dark,
+:root[data-theme="dark"] .bookshop-logo .bookshop-logo-light,
+#root:has(> main > .home-page > .scene-hero):not(:has(.shop-contents[data-pinned="true"])) > .header .bookshop-logo .bookshop-logo-light { display: none; }
+:root[data-theme="dark"] .bookshop-logo .bookshop-logo-dark,
+#root:has(> main > .home-page > .scene-hero):not(:has(.shop-contents[data-pinned="true"])) > .header .bookshop-logo .bookshop-logo-dark { display: block; }
 
 /* Leave keyboard focus clear of the pinned header and the home bookmark bar. */
 .home-page :is(a, button):focus-visible { scroll-margin-block-start: calc(var(--pinned-nav-height) + .75rem); }

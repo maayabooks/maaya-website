@@ -1,0 +1,19 @@
+{
+  "id": "test-offer",
+  "enabled": true,
+  "badge": "",
+  "title": "Test offer",
+  "highlight": "",
+  "description": "Offer for testing",
+  "theme": "sage",
+  "code": "TESTCODE",
+  "terms": "",
+  "cta": {
+    "label": "Collection",
+    "href": "/collection",
+    "newTab": false
+  },
+  "bookIds": [],
+  "startsAt": null,
+  "endsAt": null
+}

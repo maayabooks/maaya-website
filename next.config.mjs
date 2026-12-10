@@ -1,5 +1,5 @@
 const staticExport = process.env.STATIC_EXPORT === '1'
-const studio = process.env.MARGIN_STUDIO === '1'
+const studio = process.env.MAAYA_STUDIO === '1'
 export default {
   reactStrictMode: true,
   distDir: staticExport ? 'out' : studio ? '.next-studio' : '.next',

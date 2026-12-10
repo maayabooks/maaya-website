@@ -25,7 +25,13 @@ afterEach(() => {
 })
 
 it('shows the workspace header and updates the neutral theme preference', async () => {
+  const imageless = journal.articles.find(article => article.slug !== home.journal.featuredArticleSlug)!
+  const articles = journal.articles.map(article => article === imageless ? { ...article, image: undefined } : article)
+  vi.mocked(fetch).mockResolvedValueOnce(Response.json({
+    ...content, journal: { ...content.journal, document: { ...journal, articles } },
+  }))
   render(<Studio workspace="journal" />)
+  expect(screen.getByRole('link', { name: 'Maaya Studio' }).getAttribute('href')).toBe('/studio/journal')
   const header = within(screen.getByRole('navigation', { name: 'Studio workspaces' }))
   expect(header.getAllByRole('link')).toHaveLength(3)
   for (const [name, route] of [['Books', 'books'], ['Journal', 'journal'], ['Hero', 'hero']]) {
@@ -40,7 +46,6 @@ it('shows the workspace header and updates the neutral theme preference', async 
   const featured = journal.articles.find(article => article.slug === home.journal.featuredArticleSlug)!
   const featuredCard = library.getByRole('button', { name: 'Open ' + featured.title, description: 'Homepage feature' })
   expect(featuredCard.querySelector('[title="Homepage feature"] svg')).toBeTruthy()
-  const imageless = journal.articles.find(article => !article.image)!
   const imagelessCard = library.getByRole('button', { name: 'Open ' + imageless.title })
   expect(imagelessCard.querySelector('img')).toBeNull()
   expect(imagelessCard.querySelector('svg[aria-hidden="true"]')).toBeTruthy()
@@ -86,7 +91,7 @@ it('requests publication of saved content when leaving the page', async () => {
   render(<Studio workspace="books" />)
   await screen.findByRole('heading', { name: 'Books' })
   window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))
-  expect(request).toHaveBeenCalledTimes(1)
+  expect(request.mock.calls.some(([url]) => url === '/api/studio/publish')).toBe(false)
   request.mockResolvedValueOnce(Response.json({ message: 'Content pushed.' }))
   window.dispatchEvent(new PageTransitionEvent('pagehide'))
   expect(request).toHaveBeenLastCalledWith('/api/studio/publish', expect.objectContaining({ method: 'POST', keepalive: true }))
@@ -356,18 +361,19 @@ it('edits a catalogue book in place from the end of its row', async () => {
   expect(put.document.books).toEqual(catalogue.books.map(entry => entry.id === book.id ? { ...entry, title: 'Revised book title' } : entry))
 })
 
-it('saves publisher book details and an optional offer price', async () => {
+it('saves book details and an optional offer price', async () => {
   const request = vi.mocked(fetch)
   render(<Studio workspace="books" />)
   const categories = within(await screen.findByRole('list', { name: 'Category order' }))
   fireEvent.click(categories.getByRole('button', { name: 'College guides' }))
   const rows = within(screen.getByRole('list', { name: 'College guides book order' })).getAllByRole('listitem')
-  const row = rows.find(item => item.querySelector('img[src*="/home-covers/"]'))!
+  const row = rows[0]
+  const book = catalogue.books.find(entry => entry.title === row.querySelector('strong')?.textContent)!
   fireEvent.click(within(row).getByRole('button', { name: /^Edit / }))
   const modal = within(screen.getByRole('dialog', { name: 'Edit book' }))
   expect(modal.getByText('College guides', { selector: 'summary span' })).toBeTruthy()
   fireEvent.change(modal.getByLabelText('Description (optional)'), { target: { value: 'A course companion.' } })
-  fireEvent.change(modal.getByLabelText('Author'), { target: { value: 'Updated publisher author' } })
+  fireEvent.change(modal.getByLabelText('Author'), { target: { value: 'Updated book author' } })
   fireEvent.change(modal.getByLabelText('Price (₹)', { exact: true }), { target: { value: '600' } })
   fireEvent.change(modal.getByLabelText('Offer price (₹)'), { target: { value: '650' } })
   fireEvent.click(modal.getByRole('button', { name: 'Save changes' }))
@@ -381,13 +387,12 @@ it('saves publisher book details and an optional offer price', async () => {
   fireEvent.click(modal.getByRole('button', { name: 'Save changes' }))
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit book' })).toBeNull())
   fireEvent.click(categories.getByRole('button', { name: 'Travel' }))
-  await screen.findByText('Updated publisher author')
+  await within(screen.getByRole('list', { name: 'Travel book order' })).findByText('Updated book author', { selector: 'span:not(.cover-author)' })
   const put = JSON.parse(String(request.mock.calls.at(-1)?.[1]?.body))
-  const [id] = Object.keys(put.document.publisherBookDetails)
-  expect(put.document.publisherBookDetails[id].description).toBe('A course companion.')
-  expect(put.document.bookPrices[id]).toEqual({ amountPaise: 60000, offerPaise: 52550 })
-  expect(put.document.publisherBookCategories[id]).toBe('travel')
-  expect(put.document.books).toEqual(catalogue.books)
+  expect(put.document.bookPrices[book.id]).toEqual({ amountPaise: 60000, offerPaise: 52550 })
+  expect(put.document.books.find((entry: { id: number }) => entry.id === book.id)).toEqual({
+    ...book, genreId: 'travel', description: 'A course companion.', author: 'Updated book author',
+  })
 })
 
 it('renames a category from its title and offers Edit on book rows', async () => {
@@ -402,8 +407,9 @@ it('renames a category from its title and offers Edit on book rows', async () =>
   request.mockResolvedValueOnce(Response.json({ revision: 'renamed', snapshotUpdated: true }))
   fireEvent.click(screen.getByRole('button', { name: 'Save name' }))
   const guides = within(await screen.findByRole('list', { name: 'College guides and textbooks book order' }))
-  const publisher = guides.getAllByRole('listitem').find(row => row.querySelector('img[src*="/home-covers/"]'))!
-  const title = publisher.querySelector('strong')!.textContent!
-  expect(within(publisher).getByRole('button', { name: 'Edit ' + title })).toBeTruthy()
-  expect(within(publisher).queryByRole('button', { name: /move.*category/i })).toBeNull()
+  const bookRow = guides.getAllByRole('listitem')[0]
+  expect(bookRow.querySelector('img[src*="/studio-book-covers/"]')).toBeTruthy()
+  const title = bookRow.querySelector('strong')!.textContent!
+  expect(within(bookRow).getByRole('button', { name: 'Edit ' + title })).toBeTruthy()
+  expect(within(bookRow).queryByRole('button', { name: /move.*category/i })).toBeNull()
 })
