@@ -9,7 +9,7 @@ import { booksInCollectionOrder, categoryBooks, collectionGenres } from '../coll
 import { publicPath } from '../lib/site-url'
 import { cachedCoverUrl } from '../lib/cover-cache'
 import coverManifest from '../../public/book-covers/manifest.json'
-import { field, slugPattern, type BookCoverUpload, type Catalogue } from './types'
+import { field, slugPattern, suggestedSlug, type BookCoverUpload, type Catalogue } from './types'
 import { BookCoverField } from './BookCoverField'
 import { readImage } from './StudioImageField'
 import { StudioForm, useStudioDrafts } from './StudioForm'
@@ -33,7 +33,7 @@ export function BooksWorkspace({ catalogue, save }: { catalogue: Catalogue; save
     </div>
     <OrganizeBooks catalogue={catalogue} save={save} />
     {creating === 'book' && <BookEditorDialog catalogue={catalogue} close={() => setCreating(null)} save={save} />}
-    {creating === 'category' && <CreateCategoryDialog close={() => setCreating(null)} save={save} />}
+    {creating === 'category' && <CreateCategoryDialog catalogue={catalogue} close={() => setCreating(null)} save={save} />}
   </>
 }
 
@@ -130,22 +130,44 @@ function withBookCategory(catalogue: Catalogue, book: CollectionBook, from: stri
 }
 
 function OrganizeBooks({ catalogue, save }: { catalogue: Catalogue; save: SaveCatalogue }) {
-  const { guard } = useStudioDrafts()
-  const genres = collectionGenres(catalogue.genres)
+  const { guard, track } = useStudioDrafts()
+  const [categoryOrder, setCategoryOrder] = useState<Catalogue['genres']>()
+  const [bookOrder, setBookOrder] = useState<string[]>()
+  const allGenres = collectionGenres(catalogue.genres)
+  const genres = categoryOrder ? booksInCollectionOrder(allGenres, categoryOrder.map(({ id }) => id)) : allGenres
   const [activeId, setActiveId] = useState(genres[0].id)
   const [renaming, setRenaming] = useState(false)
   const [editingBook, setEditingBook] = useState<CollectionBook | null>(null)
   const active = genres.find(genre => genre.id === activeId) ?? genres[0]
   const visibleBooks = booksInCollectionOrder(
     categoryBooks(active.id, catalogue.books, catalogue.managedSectionIds?.includes(active.id) ?? false, catalogue.publisherBookCategories, catalogue.publisherBookDetails),
-    catalogue.collectionBookOrder?.[active.id],
+    bookOrder ?? catalogue.collectionBookOrder?.[active.id],
   )
-  const moveCategory = (from: number, to: number) => void save({ ...catalogue, genres: moveItem(genres, from, to) })
+  async function saveCategories() {
+    if (!categoryOrder) return true
+    const saved = await save(current => ({
+      ...current, genres: booksInCollectionOrder(collectionGenres(current.genres), categoryOrder.map(({ id }) => id)),
+    }))
+    if (saved) setCategoryOrder(undefined)
+    return saved
+  }
+  async function saveBooks() {
+    if (!bookOrder) return true
+    const saved = await save(current => ({
+      ...current, collectionBookOrder: { ...current.collectionBookOrder, [active.id]: bookOrder },
+    }))
+    if (saved) setBookOrder(undefined)
+    return saved
+  }
+  useEffect(() => {
+    track('category-order', categoryOrder ? Object.assign(() => saveCategories, { discard: () => setCategoryOrder(undefined) }) : null)
+    track('book-order', bookOrder ? Object.assign(() => saveBooks, { discard: () => setBookOrder(undefined) }) : null)
+    return () => { track('category-order', null); track('book-order', null) }
+  })
+  const moveCategory = (from: number, to: number) => setCategoryOrder(moveItem(genres, from, to))
   const moveBook = (from: number, to: number) => {
     const ids = visibleBooks.map(entry => String(entry.id))
-    void save(current => ({
-      ...current, collectionBookOrder: { ...current.collectionBookOrder, [active.id]: moveItem(ids, from, to) },
-    }))
+    setBookOrder(moveItem(ids, from, to))
   }
   const dragCategory = useDragOrder(moveCategory)
   const dragBook = useDragOrder(moveBook)
@@ -154,6 +176,10 @@ function OrganizeBooks({ catalogue, save }: { catalogue: Catalogue; save: SaveCa
     <section className={styles.panel} aria-labelledby="category-order-heading">
       <h2 id="category-order-heading">Category order</h2>
       <p className={styles.bookWorkspaceHint}>Drag categories into order. Select a category to arrange its books.</p>
+      {categoryOrder && <div className={styles.actions}>
+        <button type="button" onClick={() => setCategoryOrder(undefined)}>Cancel category order</button>
+        <button type="button" onClick={() => void saveCategories()}>Save category order</button>
+      </div>}
       <ol className={styles.bookOrderList + ' ' + styles.bookCategoryList} aria-label="Category order">
         {genres.map((genre, index) => {
           const drag = dragCategory(index, genre.label, genres.length)
@@ -161,7 +187,7 @@ function OrganizeBooks({ catalogue, save }: { catalogue: Catalogue; save: SaveCa
             {drag.handle}
             <button type="button" className={styles.bookCategoryChoice} aria-pressed={active.id === genre.id}
               onClick={() => {
-                if (active.id !== genre.id) guard(() => { setActiveId(genre.id); setRenaming(false) }, 'rename-section')
+                if (active.id !== genre.id) guard(() => { setActiveId(genre.id); setRenaming(false) })
               }}>{genre.label}</button>
           </li>
         })}
@@ -170,11 +196,11 @@ function OrganizeBooks({ catalogue, save }: { catalogue: Catalogue; save: SaveCa
     <section className={styles.panel} aria-labelledby="book-order-heading">
       <div className={styles.bookCategoryHeading}>
         <h2 id="book-order-heading">{active.label}</h2>
-        <button type="button" aria-label="Rename category" aria-expanded={renaming} title="Rename category" onClick={() => setRenaming(!renaming)}>
+        <button type="button" aria-label="Rename category" aria-expanded={renaming} title="Rename category" onClick={() => guard(() => setRenaming(!renaming), 'rename-section')}>
           <Pencil size={16} aria-hidden="true" />
         </button>
       </div>
-      {renaming && <StudioForm key={active.id} id="rename-section" save={async data => {
+      {renaming && <StudioForm key={active.id} id="rename-section" recoveryKey={'rename-section:' + active.id} save={async data => {
         const saved = await save(current => ({
           ...current,
           genres: collectionGenres(current.genres).map(genre => genre.id === active.id ? { ...genre, label: field(data, 'label') } : genre),
@@ -186,6 +212,10 @@ function OrganizeBooks({ catalogue, save }: { catalogue: Catalogue; save: SaveCa
         <button type="submit">Save name</button>
       </StudioForm>}
       <p className={styles.bookWorkspaceHint}>Drag books into the order they appear on Our Collection.</p>
+      {bookOrder && <div className={styles.actions}>
+        <button type="button" onClick={() => setBookOrder(undefined)}>Cancel book order</button>
+        <button type="button" onClick={() => void saveBooks()}>Save book order</button>
+      </div>}
       {visibleBooks.length ? <ol className={styles.bookOrderList} aria-label={active.label + ' book order'}>
         {visibleBooks.map((book, index) => {
           const drag = dragBook(index, book.title, visibleBooks.length)
@@ -193,7 +223,7 @@ function OrganizeBooks({ catalogue, save }: { catalogue: Catalogue; save: SaveCa
             {drag.handle}
             <BookOrderRow book={book} cover={catalogue.bookCoverImages?.[book.id]} languages={catalogue.languages} />
             <button type="button" className={styles.bookEditButton} aria-label={'Edit ' + book.title}
-              aria-haspopup="dialog" onClick={() => setEditingBook(book)}>Edit</button>
+              aria-haspopup="dialog" onClick={() => guard(() => setEditingBook(book))}>Edit</button>
           </li>
         })}
       </ol> : <p>No books in this category yet.</p>}
@@ -249,6 +279,12 @@ function BookCategoryField({ catalogue, categoryId }: { catalogue: Catalogue; ca
   const picker = useRef<HTMLDetailsElement>(null)
   const summary = useRef<HTMLElement>(null)
   const genres = collectionGenres(catalogue.genres)
+  useEffect(() => {
+    const form = picker.current?.closest('form')
+    const restored = () => setSelected(form?.querySelector<HTMLInputElement>('input[name="genre"]:checked')?.value)
+    form?.addEventListener('studio-draft-restored', restored)
+    return () => form?.removeEventListener('studio-draft-restored', restored)
+  }, [])
 
   return <div className={styles.bookCategoryField}>
     <span id={id + '-label'}>Category</span>
@@ -283,6 +319,9 @@ function BookEditorDialog({ book, categoryId, catalogue, close, save }: {
   const [busy, setBusy] = useState(false)
   const [importing, setImporting] = useState(false)
   const [error, setError] = useState('')
+  const { guard } = useStudioDrafts()
+  const formId = book ? 'edit-book' : 'add-book'
+  const requestClose = () => guard(close, formId)
   const price = book && catalogue.bookPrices?.[book.id]
   const storedImage = book && catalogue.bookCoverImages?.[book.id]
   const image = storedImage ? publicPath('/' + storedImage)
@@ -290,13 +329,13 @@ function BookEditorDialog({ book, categoryId, catalogue, close, save }: {
       ? publicPath('/assets/home-covers/' + book.coverFile)
       : cachedCoverUrl({ ...book, languageIds: book.languageIds ?? [] }, coverManifest))
 
-  return <BookDialog heading={book ? 'Edit book' : 'New book'} className={styles.bookEditorDialog} busy={busy} close={close}>
-    <StudioForm id={book ? 'edit-book' : 'add-book'} save={async data => {
+  return <BookDialog heading={book ? 'Edit book' : 'New book'} className={styles.bookEditorDialog} busy={busy} close={requestClose}>
+    <StudioForm id={formId} recoveryKey={formId + ':' + (book?.id ?? 'new')} save={async data => {
       if (busy || importing) return false
       const amountPaise = Math.round(Number(field(data, 'price')) * 100)
       const offerPaise = Math.round(Number(field(data, 'offer')) * 100)
       if (offerPaise && offerPaise >= amountPaise) {
-        setError('Enter a regular price higher than the offer price.')
+        setError(amountPaise ? 'Enter a regular price higher than the offer price.' : 'Enter a regular price before adding an offer.')
         return false
       }
       setBusy(true)
@@ -348,21 +387,30 @@ function BookEditorDialog({ book, categoryId, catalogue, close, save }: {
       </div>
       {error && <p role="alert">{error}</p>}
       <div className={styles.actions}>
-        <button type="button" disabled={busy} onClick={close}>Cancel</button>
+        <button type="button" disabled={busy || importing} onClick={requestClose}>Cancel</button>
         <button type="submit" disabled={busy || importing}>{book ? 'Save changes' : 'Create book'}</button>
       </div>
     </StudioForm>
   </BookDialog>
 }
 
-function CreateCategoryDialog({ close, save }: { close: () => void; save: SaveCatalogue }) {
+function CreateCategoryDialog({ catalogue, close, save }: { catalogue: Catalogue; close: () => void; save: SaveCatalogue }) {
   const [busy, setBusy] = useState(false)
+  const [name, setName] = useState('')
   const [error, setError] = useState('')
+  const [addressError, setAddressError] = useState(false)
+  const { guard } = useStudioDrafts()
+  const requestClose = () => guard(close, 'add-category')
 
-  return <BookDialog heading="New category" className={styles.bookEditorDialog} busy={busy} close={close}>
-    <StudioForm id="add-category" save={async data => {
+  return <BookDialog heading="New category" className={styles.bookEditorDialog} busy={busy} close={requestClose}>
+    <StudioForm id="add-category" onDraft={data => setName(field(data, 'newLabel'))} save={async data => {
       if (busy) return false
-      const id = field(data, 'newId')
+      const id = field(data, 'newId') || suggestedSlug(field(data, 'newLabel'), 'category')
+      if (collectionGenres(catalogue.genres).some(genre => genre.id === id)) {
+        setAddressError(true)
+        return false
+      }
+      setAddressError(false)
       setBusy(true)
       setError('')
       const saved = await save(current => ({
@@ -371,15 +419,19 @@ function CreateCategoryDialog({ close, save }: { close: () => void; save: SaveCa
       if (saved) close()
       else {
         setBusy(false)
-        setError('The category could not be saved. Check that its URL key is unique and try again.')
+        setError('The category could not be saved. Your edits are still here.')
       }
       return saved
     }}>
-      <label>Category name<input name="newLabel" required /></label>
-      <label>Category URL key<input name="newId" required pattern={slugPattern} maxLength={60} placeholder="graphic-novels" /></label>
+      <label>Category name<input name="newLabel" required onChange={() => setAddressError(false)} /></label>
+      <details open={addressError || undefined}>
+        <summary>Category address {name && <span>/{suggestedSlug(name, 'category')}</span>}</summary>
+        <label>Custom category address<input name="newId" pattern={slugPattern} maxLength={60} placeholder={suggestedSlug(name, 'category')} aria-describedby={addressError ? 'category-address-error' : undefined} aria-invalid={addressError || undefined} onChange={() => setAddressError(false)} /></label>
+        {addressError && <p id="category-address-error" role="alert">This category address is already in use. Choose a different address.</p>}
+      </details>
       {error && <p role="alert">{error}</p>}
       <div className={styles.actions}>
-        <button type="button" disabled={busy} onClick={close}>Cancel</button>
+        <button type="button" disabled={busy} onClick={requestClose}>Cancel</button>
         <button type="submit" disabled={busy}>Create category</button>
       </div>
     </StudioForm>

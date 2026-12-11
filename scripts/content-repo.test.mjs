@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { tmpdir } from 'node:os'
-import { configuration, readBundle, writeBundle, bundleHash, root, git, publishContent, pullContent, prepareContent } from './content-repo.mjs'
+import { createHash } from 'node:crypto'
+import { configuration, readBundle, writeBundle, bundleHash, root, git, publishContent, pullContent, prepareContent, saveContentDocument } from './content-repo.mjs'
 
 const temporary = []
 afterEach(async () => { for (const directory of temporary.splice(0)) await fs.rm(directory, { recursive: true, force: true }) })
@@ -69,7 +70,7 @@ describe('sibling content repository', () => {
     await git(other, ['add', 'content/home.json'])
     await git(other, ['commit', '-m', 'Remote change'])
     await git(other, ['push', 'origin', 'main'])
-    await expect(publishContent(config)).rejects.toThrow('Remote content changed')
+    await expect(publishContent(config)).rejects.toThrow('GitHub has a different version')
     await pullContent(config)
     expect(JSON.parse(await fs.readFile(file, 'utf8')).hero.titleLine).toBe('Remote edit')
     expect(JSON.parse(await fs.readFile(path.join(website, '.cache/content/home.json'), 'utf8')).hero.titleLine).toBe('Remote edit')
@@ -96,6 +97,24 @@ describe('sibling content repository', () => {
     await expect(prepareContent({ ...config, repo: origin })).resolves.toMatchObject({ directory: config.checkout })
     await expect(prepareContent({ ...config, repo: mirror })).rejects.toThrow('remote differs')
   })
+  it('commits Studio saves locally and publishes only the saved commit', async () => {
+    const { config } = await fixture()
+    const first = await publishContent(config)
+    const source = await fs.readFile(path.join(config.checkout, 'content/home.json'))
+    const home = JSON.parse(source)
+    const revision = createHash('sha256').update(source).digest('hex')
+    home.hero.titleLine = 'Saved in Studio'
+    await fs.writeFile(path.join(config.checkout, 'notes.txt'), 'Outside Studio')
+    await git(config.checkout, ['add', '--', 'notes.txt'])
+    const saved = await saveContentDocument('home', home, revision, config)
+    expect(saved.unpublished).toBe(1)
+    expect(await git(config.checkout, ['diff-tree', '--no-commit-id', '--name-only', '-r', 'HEAD'])).toBe('content/home.json')
+    expect(await git(config.checkout, ['diff', '--cached', '--name-only'])).toBe('notes.txt')
+    expect((await git(config.checkout, ['ls-remote', 'origin', 'refs/heads/main'])).split(/\s+/)[0]).toBe(first.revision)
+    const published = await publishContent(config, { commitChanges: false })
+    expect((await git(config.checkout, ['ls-remote', 'origin', 'refs/heads/main'])).split(/\s+/)[0]).toBe(published.revision)
+    expect(await git(config.checkout, ['diff', '--cached', '--name-only'])).toBe('notes.txt')
+  }, 20000)
   it('does not publish unrelated staged files', async () => {
     const { config } = await fixture()
     await fs.writeFile(path.join(config.checkout, 'notes.txt'), 'private local notes')

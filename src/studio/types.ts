@@ -29,3 +29,10 @@ export function field(form: FormData, name: string) {
 }
 
 export const slugPattern = '[a-z][a-z0-9]*(?:-[a-z0-9]+)*'
+
+export function suggestedSlug(title: string, fallback: string) {
+  const slug = title.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  const key = /^[a-z]/.test(slug) ? slug : [fallback, slug].filter(Boolean).join('-')
+  return key.slice(0, 60).replace(/-$/, '')
+}

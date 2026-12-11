@@ -137,7 +137,7 @@ function HeroEditor({ active, copy, available, save }: {
   return <div className={styles.journalSplit}>
     <section className={styles.panel} aria-labelledby="hero-editor-heading">
       <h2 id="hero-editor-heading">{active ? 'Edit slide' : 'Create a slide'}</h2>
-      <StudioForm id="hero-slide" onDraft={data => setDraft({
+      <StudioForm id="hero-slide" recoveryKey={'hero-slide:' + (active?.id ?? 'new')} onDraft={data => setDraft({
         category: field(data, 'category'), title: field(data, 'title'), description: field(data, 'description'),
         action: field(data, 'action'), palette: field(data, 'palette') as HomeScene['palette'], alt: field(data, 'alt'),
       })} save={async data => {

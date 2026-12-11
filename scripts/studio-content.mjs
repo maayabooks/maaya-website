@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto'
-import { configuration, publishContent, readBundle, saveContentDocument } from './content-repo.mjs'
+import { configuration, publishContent, readBundle, saveContentDocument, unpublishedContentCount } from './content-repo.mjs'
 
-export function publishStudioContent() {
-  return publishContent(configuration(), { skipUnchanged: true })
+function publishStudioContent() {
+  return publishContent(configuration(), { commitChanges: false })
 }
 
 export async function handleStudioPublish(req, res, origin) {
@@ -30,11 +30,13 @@ export async function handleStudioPublish(req, res, origin) {
 }
 
 export async function readStudioContent() {
-  const files = await readBundle(configuration().checkout)
-  return Object.fromEntries(['catalog', 'home', 'journal'].map(name => {
+  const config = configuration()
+  const files = await readBundle(config.checkout)
+  const documents = Object.fromEntries(['catalog', 'home', 'journal'].map(name => {
     const bytes = files.get('content/' + name + '.json')
     return [name, { document: JSON.parse(bytes), revision: createHash('sha256').update(bytes).digest('hex') }]
   }))
+  return { ...documents, unpublished: await unpublishedContentCount(config) }
 }
 
 export async function handleStudioContent(req, res, origin) {

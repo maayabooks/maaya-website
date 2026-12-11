@@ -127,6 +127,7 @@ async function locked(config, task) {
 export async function saveContentDocument(name, document, revision, config = configuration(), upload) {
   if (!['catalog', 'home', 'journal'].includes(name)) throw new Error('Choose a Studio document.')
   return locked(config, async () => {
+    await checkout(config)
     const relative = 'content/' + name + '.json'
     const files = await readBundle(config.checkout)
     if (digest(files.get(relative)) !== revision) return null
@@ -167,7 +168,34 @@ export async function saveContentDocument(name, document, revision, config = con
     }
     const bytes = Buffer.from(JSON.stringify(document, null, 2) + '\n')
     updated.set(relative, bytes)
-    await writeBundle(config.checkout, updated)
+    for (const [file, data] of updated) if (files.get(file)?.equals(data)) updated.delete(file)
+    const paths = [...updated.keys()]
+    const pending = await unpublishedContentCount(config)
+    if (!paths.length) return { revision, unpublished: pending, snapshotUpdated: true }
+    if (await git(config.checkout, ['diff', '--cached', '--name-only', '--', ...paths])) {
+      throw new Error('Some of these files already have changes staged outside Studio. Ask the site maintainer to finish them first.')
+    }
+    const originals = new Map()
+    for (const file of paths) {
+      if (await exists(path.join(config.checkout, file))) originals.set(file, await regularRead(config.checkout, file))
+    }
+    let staged = false
+    let committed = false
+    try {
+      await writeBundle(config.checkout, updated)
+      staged = true
+      await git(config.checkout, ['add', '--', ...paths])
+      if (await git(config.checkout, ['diff', '--cached', '--name-only', '--', ...paths])) {
+        const labels = { catalog: 'catalogue', home: 'homepage slides', journal: 'journal' }
+        await git(config.checkout, ['commit', '--only', '-m', 'Update ' + labels[name], '--', ...paths])
+        committed = true
+      }
+    } catch (error) {
+      if (staged) await git(config.checkout, ['restore', '--staged', '--', ...paths])
+      await writeBundle(config.checkout, originals)
+      for (const file of paths) if (!originals.has(file)) await fs.rm(path.join(config.checkout, file), { force: true })
+      throw error
+    }
     let snapshotUpdated = false
     try {
       if (await exists(path.join(config.directory, '.cache/content', name + '.json'))) {
@@ -177,7 +205,7 @@ export async function saveContentDocument(name, document, revision, config = con
     } catch {
       // The source save already succeeded. The snapshot can be regenerated.
     }
-    return { revision: digest(bytes), snapshotUpdated, ...(uploads.length ? { document } : {}) }
+    return { revision: digest(bytes), unpublished: pending + Number(committed), snapshotUpdated, ...(uploads.length ? { document } : {}) }
   })
 }
 async function checkout(config) {
@@ -217,7 +245,12 @@ export async function pullContent(config) {
     return { revision: await git(config.checkout, ['rev-parse', 'HEAD']) }
   })
 }
-export async function publishContent(config, { skipUnchanged = false } = {}) {
+export async function unpublishedContentCount(config) {
+  const remote = await git(config.checkout, ['for-each-ref', '--format=%(objectname)', 'refs/remotes/origin/' + config.branch])
+  return Number(await git(config.checkout, ['rev-list', '--count', remote ? remote + '..HEAD' : 'HEAD']))
+}
+
+export async function publishContent(config, { skipUnchanged = false, commitChanges = true } = {}) {
   if (!config.repo) throw new Error('Content remote is not configured. Set CONTENT_REPO_URL when the new repository is ready.')
   return locked(config, async () => {
     await checkout(config)
@@ -231,7 +264,15 @@ export async function publishContent(config, { skipUnchanged = false } = {}) {
     }
     await git(config.checkout, ['fetch', 'origin'])
     const remote = await git(config.checkout, ['for-each-ref', '--format=%(objectname)', remoteRef])
-    if (remote && (!head || await git(config.checkout, ['merge-base', head, remote]) !== remote)) throw new Error('Remote content changed. Reconcile it in the content repository before publishing; no force-push is performed.')
+    if (remote && (!head || await git(config.checkout, ['merge-base', head, remote]).catch(() => '') !== remote)) throw new Error('GitHub has a different version. Your saved changes are still on this computer. Ask the site maintainer to sync the two versions before publishing.')
+    if (!commitChanges) {
+      if (!head || head === remote) return { revision: head, message: 'No saved changes to publish.' }
+      if (await git(config.checkout, ['status', '--porcelain', '--', ...files.keys()])) {
+        throw new Error('Some content files have changes that were made outside Studio. Ask the site maintainer to review them before publishing.')
+      }
+      await git(config.checkout, ['push', 'origin', 'HEAD:' + branchRef])
+      return { revision: head, message: 'Published to GitHub. The website rebuild starts when the deploy hook is configured.' }
+    }
     // Publish only the content bundle, never unrelated staged files or secrets.
     const allowed = new Set(files.keys())
     const stagedBefore = await git(config.checkout, ['diff', '--cached', '--name-only'])

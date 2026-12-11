@@ -42,10 +42,15 @@ export function Studio({ workspace, initialTheme = 'system' }: { workspace: Work
   const [publishing, setPublishing] = useState(false)
   const publishInProgress = useRef(false)
   const [status, setStatus] = useState('')
+  const [unpublished, setUnpublished] = useState(0)
+  const [confirmExit, setConfirmExit] = useState(false)
+  const [finished, setFinished] = useState(false)
+  const [editorVersion, setEditorVersion] = useState(0)
+  const exitDialog = useRef<HTMLDialogElement>(null)
   const drafts = useRef(new Map<string, PrepareSave>())
   const bypassUnload = useRef(false)
   const dialog = useRef<HTMLDialogElement>(null)
-  const [pending, setPending] = useState<{ action: () => void; formId?: string } | null>(null)
+  const [pending, setPending] = useState<{ action: (discarded?: boolean) => void; formId?: string } | null>(null)
   const api = publicPath('/api/studio')
   const publishApi = api + '/publish'
   const title = workspaces.find(item => item.id === workspace)?.label
@@ -57,13 +62,14 @@ export function Studio({ workspace, initialTheme = 'system' }: { workspace: Work
       if (!response.ok) throw new Error(result.error ?? 'Studio could not load the content files.')
       currentData.current = result
       setData(result)
+      setUnpublished(result.unpublished ?? 0)
     }).catch(error => { if (!request.signal.aborted) setStatus(error.message) })
     return () => request.abort()
   }, [api, workspace])
 
   useEffect(() => {
     const beforeUnload = (event: BeforeUnloadEvent) => {
-      if (bypassUnload.current || (!drafts.current.size && !saving.current)) return
+      if (bypassUnload.current || (!drafts.current.size && !saving.current && !publishInProgress.current && !unpublished)) return
       event.preventDefault()
       event.returnValue = true
     }
@@ -72,30 +78,29 @@ export function Studio({ workspace, initialTheme = 'system' }: { workspace: Work
       bypassUnload.current = true
       window.location.reload()
     }
-    const pageHide = (event: PageTransitionEvent) => {
-      if (event.persisted || bypassUnload.current || !currentData.current) return
-      void requestPublish(publishApi).catch(() => {})
-    }
     window.addEventListener('beforeunload', beforeUnload)
     window.addEventListener('pageshow', pageShow)
-    window.addEventListener('pagehide', pageHide)
     return () => {
       window.removeEventListener('beforeunload', beforeUnload)
       window.removeEventListener('pageshow', pageShow)
-      window.removeEventListener('pagehide', pageHide)
     }
-  }, [publishApi])
+  }, [unpublished])
 
   useEffect(() => {
     if (pending && !dialog.current?.open) dialog.current?.showModal()
   }, [pending])
+
+  useEffect(() => {
+    if (confirmExit) exitDialog.current?.showModal()
+    else exitDialog.current?.close()
+  }, [confirmExit])
 
   const track = useCallback((id: string, prepare: PrepareSave | null) => {
     if (prepare) drafts.current.set(id, prepare)
     else drafts.current.delete(id)
   }, [])
 
-  function guard(action: () => void, formId?: string) {
+  function guard(action: (discarded?: boolean) => void, formId?: string) {
     if (saving.current || publishInProgress.current) return
     if (formId ? drafts.current.has(formId) : drafts.current.size) setPending({ action, formId })
     else action()
@@ -122,7 +127,14 @@ export function Studio({ workspace, initialTheme = 'system' }: { workspace: Work
       if (saves.some(submit => !submit)) return
       for (const submit of saves) if (!await submit?.()) return
     }
-    pending.action()
+    if (choice === 'discard') {
+      const ids = pending.formId ? [pending.formId] : [...drafts.current.keys()]
+      for (const id of ids) {
+        drafts.current.get(id)?.discard?.()
+        drafts.current.delete(id)
+      }
+    }
+    pending.action(choice === 'discard')
   }
 
   async function save<Key extends keyof Documents>(name: Key, update: Documents[Key] | ((current: Documents[Key]) => Documents[Key]), upload?: StudioUpload[]) {
@@ -143,7 +155,8 @@ export function Studio({ workspace, initialTheme = 'system' }: { workspace: Work
       const next = { ...data, [name]: { document: result.document ?? document, revision: result.revision } }
       currentData.current = next
       setData(next)
-      setStatus(result.snapshotUpdated ? 'Saved to the local content repository.' : 'Saved locally. Run npm run content:prepare to refresh the storefront snapshot.')
+      setUnpublished(result.unpublished ?? 0)
+      setStatus(result.snapshotUpdated ? 'Saved on this computer.' : 'Saved on this computer. The storefront preview may need a reload.')
       return true
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not save this change.')
@@ -154,25 +167,32 @@ export function Studio({ workspace, initialTheme = 'system' }: { workspace: Work
     }
   }
 
-  async function saveAndPublish() {
-    if (saving.current || publishInProgress.current) return
-    const submits = [...drafts.current.values()].map(prepare => prepare())
-    if (submits.some(submit => !submit)) {
-      setStatus('Complete the required fields before publishing.')
-      return
+  async function publish() {
+    if (saving.current || publishInProgress.current) return false
+    if (drafts.current.size) {
+      setStatus('Save or discard your current edits before publishing.')
+      return false
     }
     publishInProgress.current = true
     setPublishing(true)
     try {
-      for (const submit of submits) if (!await submit?.()) return
-      setStatus('Committing and pushing content…')
+      setStatus('Publishing saved changes…')
       setStatus(await requestPublish(publishApi))
+      setUnpublished(0)
+      return true
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not publish. Your saved content is still local.')
+      return false
     } finally {
       publishInProgress.current = false
       setPublishing(false)
     }
+  }
+
+  function finishEditing() {
+    setConfirmExit(false)
+    bypassUnload.current = true
+    setFinished(true)
   }
 
   return <div className={styles.studio} data-studio-theme={theme}>
@@ -182,11 +202,16 @@ export function Studio({ workspace, initialTheme = 'system' }: { workspace: Work
         {workspaces.map(item => <a key={item.id} href={workspacePath(item.id)} onClick={follow} aria-current={workspace === item.id ? 'page' : undefined}>{item.label}</a>)}
       </nav>
       <div className={styles.headerActions}>
-        <button type="button" className={styles.saveButton + ' ' + styles.publishButton} aria-label="Save, commit & push"
-          disabled={!data || busy || publishing} onClick={() => void saveAndPublish()}>
+        <button type="button" className={styles.saveButton + ' ' + styles.publishButton}
+          disabled={!data || !unpublished || busy || publishing || finished} onClick={() => void publish()}>
           <Upload size={16} aria-hidden="true" />
-          <span className={styles.publishFull}>Save, commit &amp; push</span><span className={styles.publishShort}>Publish</span>
+          Publish
         </button>
+        <button type="button" disabled={!data || busy || publishing || finished}
+          onClick={() => guard(discarded => {
+            if (discarded) setEditorVersion(version => version + 1)
+            setConfirmExit(true)
+          })}>Finish editing</button>
         <ThemeToggle className={styles.themeToggle} theme={isDark ? 'dark' : 'light'}
           label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
           onToggle={() => {
@@ -197,15 +222,16 @@ export function Studio({ workspace, initialTheme = 'system' }: { workspace: Work
       </div>
     </header>
     <main className={styles.content} data-awaiting-content={!data || undefined}>
-    {!data ? (
+    {finished ? <p className={styles.contentState} role="status">You can close this tab. Saved changes will be here when you return.</p> : !data ? (
       status ? <p className={styles.contentState} role="alert">{status}</p>
         : <div className={styles.contentState} role="status"><LoaderCircle className={styles.loadingIcon} size={28} aria-hidden="true" /><span>Loading content…</span></div>
     ) : <>
       {workspace === 'journal' && journalEntry === null && <h1>{title}</h1>}
       <p className={styles.status} role="status">{status}</p>
+      {unpublished > 0 && <p className={styles.hint}>{unpublished === 1 ? '1 saved change' : unpublished + ' saved changes'} waiting to publish.</p>}
     </>}
-    {data && <StudioDrafts.Provider value={{ track, guard, has: id => drafts.current.has(id) }}>
-      <fieldset className={styles.workspace} disabled={busy || publishing}>
+    {data && !finished && <StudioDrafts.Provider value={{ track, guard, has: id => drafts.current.has(id) }}>
+      <fieldset key={editorVersion} className={styles.workspace} disabled={busy || publishing}>
         <legend className={styles.visuallyHidden}>{title} workspace</legend>
         {workspace === 'books' && <BooksWorkspace catalogue={data.catalog.document} save={(document, upload) => save('catalog', document, upload)} />}
         {workspace === 'journal' && <JournalWorkspace slug={journalEntry} select={setJournalEntry} journal={data.journal.document} revision={data.journal.revision} feature={data.home.document.journal} save={(document, upload) => save('journal', document, upload)} />}
@@ -224,12 +250,27 @@ export function Studio({ workspace, initialTheme = 'system' }: { workspace: Work
         <button type="button" className={styles.saveButton} onClick={() => void resolvePending('save')}>Save and continue</button>
       </div>
     </dialog>
+    <dialog ref={exitDialog} className={styles.dialog} aria-labelledby="studio-finish-title" onCancel={event => {
+      event.preventDefault()
+      if (!publishing) setConfirmExit(false)
+    }}>
+      <h2 id="studio-finish-title">Finish editing</h2>
+      <p>{unpublished ? 'You have saved changes waiting to publish.' : 'Your work is saved.'}</p>
+      {confirmExit && status && <p role="status">{status}</p>}
+      <div className={styles.actions}>
+        <button type="button" disabled={publishing} onClick={() => setConfirmExit(false)}>Keep editing</button>
+        <button type="button" disabled={publishing} onClick={finishEditing}>{unpublished ? 'Close and keep saved changes' : 'Close Studio'}</button>
+        {!!unpublished && <button type="button" className={styles.saveButton} disabled={publishing} onClick={async () => {
+          if (await publish()) finishEditing()
+        }}>Publish and close</button>}
+      </div>
+    </dialog>
     </main>
   </div>
 }
 
 async function requestPublish(api: string) {
-  const response = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true })
+  const response = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'application/json' } })
   const result = await response.json()
   if (!response.ok) throw new Error(result.error ?? 'Could not publish. Your saved content is still local.')
   return String(result.message)

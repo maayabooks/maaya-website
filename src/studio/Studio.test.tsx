@@ -13,6 +13,7 @@ const content = {
 }
 
 beforeEach(() => {
+  localStorage.clear()
   vi.stubGlobal('fetch', vi.fn(async () => Response.json(content)))
   vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })))
   HTMLDialogElement.prototype.showModal = function () { this.open = true }
@@ -69,32 +70,52 @@ it('shows a load error in place of the spinner when content cannot load', async 
   expect(screen.queryByText('Loading content…')).toBeNull()
 })
 
-it('saves the current form before the header publishes', async () => {
+it('saves separately and only publishes through the explicit button', async () => {
   const request = vi.mocked(fetch)
   render(<Studio workspace="journal" />)
   const article = journal.articles[0]
   fireEvent.click(await screen.findByRole('button', { name: 'Open ' + article.title }))
   fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Ready to publish' } })
   await within(screen.getByRole('region', { name: 'Live preview' })).findByRole('heading', { name: 'Ready to publish' })
-  request.mockResolvedValueOnce(Response.json({ revision: 'saved', snapshotUpdated: true }))
-  request.mockResolvedValueOnce(Response.json({ revision: 'committed', message: 'Content pushed.' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Save, commit & push' }))
-  await screen.findByText('Content pushed.')
-  const [save, publish] = request.mock.calls.slice(1)
-  expect(save[1]?.method).toBe('PUT')
+  expect((screen.getByRole('button', { name: 'Publish' }) as HTMLButtonElement).disabled).toBe(true)
+  request.mockResolvedValueOnce(Response.json({ revision: 'saved', snapshotUpdated: true, unpublished: 1 }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save article' }))
+  await screen.findByText('1 saved change waiting to publish.')
+  const save = request.mock.calls.find(([, options]) => options?.method === 'PUT')!
   expect(JSON.parse(String(save[1]?.body)).document.articles).toContainEqual(expect.objectContaining({ slug: article.slug, title: 'Ready to publish' }))
-  expect(publish).toEqual(['/api/studio/publish', expect.objectContaining({ method: 'POST', keepalive: true })])
-})
-
-it('requests publication of saved content when leaving the page', async () => {
-  const request = vi.mocked(fetch)
-  render(<Studio workspace="books" />)
-  await screen.findByRole('heading', { name: 'Books' })
-  window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))
   expect(request.mock.calls.some(([url]) => url === '/api/studio/publish')).toBe(false)
   request.mockResolvedValueOnce(Response.json({ message: 'Content pushed.' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Publish' }))
+  await screen.findByText('Content pushed.')
+  expect(request).toHaveBeenLastCalledWith('/api/studio/publish', expect.objectContaining({ method: 'POST' }))
+})
+
+it('keeps unpublished saves local when leaving the page', async () => {
+  const request = vi.mocked(fetch)
+  request.mockResolvedValueOnce(Response.json({ ...content, unpublished: 1 }))
+  render(<Studio workspace="books" />)
+  await screen.findByText('1 saved change waiting to publish.')
+  expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false)
   window.dispatchEvent(new PageTransitionEvent('pagehide'))
-  expect(request).toHaveBeenLastCalledWith('/api/studio/publish', expect.objectContaining({ method: 'POST', keepalive: true }))
+  expect(request.mock.calls.some(([url]) => url === '/api/studio/publish')).toBe(false)
+  fireEvent.click(screen.getByRole('button', { name: 'Finish editing' }))
+  const dialog = within(screen.getByRole('dialog', { name: 'Finish editing' }))
+  fireEvent.click(dialog.getByRole('button', { name: 'Close and keep saved changes' }))
+  expect(await screen.findByText(/you can close this tab/i)).toBeTruthy()
+  expect(request.mock.calls.some(([url]) => url === '/api/studio/publish')).toBe(false)
+})
+
+it('recovers an unsaved article edit after reopening Studio', async () => {
+  const view = render(<Studio workspace="journal" />)
+  const article = journal.articles[0]
+  fireEvent.click(await screen.findByRole('button', { name: 'Open ' + article.title }))
+  fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Recover this title' } })
+  await within(screen.getByRole('region', { name: 'Live preview' })).findByRole('heading', { name: 'Recover this title' })
+  view.unmount()
+  render(<Studio workspace="journal" />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Open ' + article.title }))
+  expect(await screen.findByText('Draft restored from this browser.')).toBeTruthy()
+  expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Recover this title')
 })
 
 it('previews article edits and a selected image in both featured formats', async () => {
@@ -142,7 +163,7 @@ it('creates an article without a companion or artwork and guards the return to t
   fireEvent.click(await screen.findByRole('button', { name: 'Add article' }))
   const preview = within(screen.getByRole('region', { name: 'Live preview' }))
   expect(preview.queryByRole('img')).toBeNull()
-  for (const [label, value] of [['Title', 'A studio draft'], ['URL slug', 'a-studio-draft'], ['Category', 'Books'], ['Read time', '3 min read'], ['Introduction', 'A short opening.'], ['Article body', 'The main article.']]) {
+  for (const [label, value] of [['Title', 'A studio draft'], ['Category', 'Books'], ['Read time', '3 min read'], ['Introduction', 'A short opening.'], ['Article body', 'The main article.']]) {
     fireEvent.change(screen.getByLabelText(label), { target: { value } })
   }
   await preview.findByRole('heading', { name: 'A studio draft' })
@@ -245,6 +266,9 @@ it('organizes categories and the books shown in Our Collection independently', a
   fireEvent.dragStart(categoryRows[1], { dataTransfer })
   fireEvent.drop(categoryRows[0], { dataTransfer })
   await waitFor(() => expect(order.getAllByRole('listitem')[0].textContent).toBe(second.label))
+  expect(request.mock.calls.some(([, options]) => options?.method === 'PUT')).toBe(false)
+  fireEvent.click(screen.getByRole('button', { name: 'Save category order' }))
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Save category order' })).toBeNull())
   const categoryPayload = JSON.parse(String(request.mock.calls.at(-1)?.[1]?.body))
   expect(categoryPayload.document.genres.slice(0, 2)).toEqual([second, first])
 
@@ -254,6 +278,8 @@ it('organizes categories and the books shown in Our Collection independently', a
   request.mockResolvedValueOnce(Response.json({ revision: 'book-order', snapshotUpdated: true }))
   fireEvent.keyDown(fiction.getByRole('button', { name: 'Reorder ' + initial[1] }), { key: 'ArrowUp' })
   await waitFor(() => expect(fiction.getAllByRole('listitem')[0].querySelector('strong')?.textContent).toBe(initial[1]))
+  fireEvent.click(screen.getByRole('button', { name: 'Save book order' }))
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Save book order' })).toBeNull())
   const bookPayload = JSON.parse(String(request.mock.calls.at(-1)?.[1]?.body))
   expect(bookPayload.document.collectionBookOrder.fiction).toEqual([initial[1], initial[0], ...initial.slice(2)].map(title => String(catalogue.books.find(book => book.title === title)!.id)))
   expect(bookPayload.document.books).toEqual(catalogue.books)
@@ -269,7 +295,6 @@ it('creates a standalone category in its own dialog', async () => {
   const modal = within(screen.getByRole('dialog', { name: 'New category' }))
   expect(modal.queryByLabelText('Title')).toBeNull()
   fireEvent.change(modal.getByLabelText('Category name'), { target: { value: 'Graphic novels' } })
-  fireEvent.change(modal.getByLabelText('Category URL key'), { target: { value: 'graphic-novels' } })
   request.mockResolvedValueOnce(Response.json({ revision: 'new-category', snapshotUpdated: true }))
   fireEvent.click(modal.getByRole('button', { name: 'Create category' }))
   expect(await screen.findByRole('button', { name: 'Graphic novels' })).toBeTruthy()
@@ -348,6 +373,8 @@ it('edits a catalogue book in place from the end of its row', async () => {
   }
   fireEvent.change(modal.getByLabelText('Title'), { target: { value: 'Discarded title' } })
   fireEvent.click(modal.getByRole('button', { name: 'Cancel' }))
+  const unsaved = within(screen.getByRole('dialog', { name: 'Unsaved changes' }))
+  fireEvent.click(unsaved.getByRole('button', { name: 'Discard changes' }))
   expect(document.activeElement).toBe(edit)
   fireEvent.click(edit)
   modal = within(screen.getByRole('dialog', { name: 'Edit book' }))

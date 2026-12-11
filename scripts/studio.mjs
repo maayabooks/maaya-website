@@ -1,7 +1,7 @@
 import { createServer } from 'node:http'
 import next from 'next'
 import { root } from './content-paths.mjs'
-import { handleStudioContent, handleStudioPublish, publishStudioContent } from './studio-content.mjs'
+import { handleStudioContent, handleStudioPublish } from './studio-content.mjs'
 import { handleStudioGoogleBooks } from './studio-google-books.mjs'
 
 process.env.MAAYA_STUDIO = '1'
@@ -41,17 +41,11 @@ async function closeStudio() {
   if (closing) return
   closing = true
   server.close()
-  console.log('[Studio] Publishing saved content before closing...')
-  let exitCode = 0
   try {
-    const result = await enqueueMutation(publishStudioContent)
-    console.log('[Studio] ' + result.message)
-  } catch {
-    exitCode = 1
-    console.error('[Studio] Could not publish on shutdown. Saved content is still available locally.')
+    await mutation
   } finally {
     server.closeAllConnections()
-    try { await app.close() } finally { process.exit(exitCode) }
+    await app.close()
   }
 }
 process.on('SIGINT', closeStudio)

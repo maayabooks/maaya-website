@@ -4,7 +4,7 @@ import { JournalFeature } from '../components/JournalIndex'
 import { useState } from 'react'
 import type { JournalArticle } from '../editorial'
 import { publicPath } from '../lib/site-url'
-import { field, slugPattern, type Homepage, type Journal, type JournalUpload } from './types'
+import { field, slugPattern, suggestedSlug, type Homepage, type Journal, type JournalUpload } from './types'
 import { StudioForm, useStudioDrafts } from './StudioForm'
 import { StudioImageField, readImage } from './StudioImageField'
 import styles from './Studio.module.css'
@@ -47,7 +47,7 @@ export function JournalWorkspace({ slug, select, journal, revision, feature, sav
     <div className={styles.journalToolbar}>
       <button type="button" onClick={() => guard(() => select(null), 'journal-article')}><ArrowLeft size={17} aria-hidden="true" />All articles</button>
     </div>
-    <JournalEditor key={slug + ':' + revision} article={article} feature={slug === featuredSlug ? feature : undefined} save={async (next, upload) => {
+    <JournalEditor key={slug + ':' + revision} article={article} usedSlugs={journal.articles.map(entry => entry.slug)} feature={slug === featuredSlug ? feature : undefined} save={async (next, upload) => {
       const articles = article ? journal.articles.map(entry => entry.slug === slug ? next : entry) : [...journal.articles, next]
       const saved = await save({ ...journal, articles }, upload)
       if (saved) select(next.slug)
@@ -56,8 +56,9 @@ export function JournalWorkspace({ slug, select, journal, revision, feature, sav
   </>
 }
 
-function JournalEditor({ article, feature, save }: {
+function JournalEditor({ article, usedSlugs, feature, save }: {
   article?: JournalArticle
+  usedSlugs: string[]
   feature?: Homepage['journal']
   save: (article: JournalArticle, upload?: JournalUpload[]) => Promise<boolean>
 }) {
@@ -73,6 +74,7 @@ function JournalEditor({ article, feature, save }: {
   const [imageUrl, setImageUrl] = useState('')
   const [authorImageUrl, setAuthorImageUrl] = useState('')
   const [imageError, setImageError] = useState('')
+  const [slugError, setSlugError] = useState('')
   const [preview, setPreview] = useState<'article' | 'homepage'>('article')
   const image = imageUrl || (existingImage && publicPath('/' + existingImage.path))
   const authorImage = authorImageUrl || (existingAuthor?.image && publicPath('/' + existingAuthor.image))
@@ -81,12 +83,17 @@ function JournalEditor({ article, feature, save }: {
   return <div className={styles.journalSplit}>
     <section className={styles.panel} aria-labelledby="journal-editor-heading">
       <h2 id="journal-editor-heading">{article ? 'Edit article' : 'Write an article'}</h2>
-      <StudioForm id="journal-article" onDraft={data => setDraft({
+      <StudioForm id="journal-article" recoveryKey={'journal-article:' + (article?.slug ?? 'new')} onDraft={data => setDraft({
         title: field(data, 'title'), category: field(data, 'category'), time: field(data, 'time'),
         intro: field(data, 'intro'), body: field(data, 'body'), alt: field(data, 'imageAlt'),
         authorName: field(data, 'authorName'), authorSubtext: field(data, 'authorSubtext'), authorUrl: field(data, 'authorUrl'),
       })} save={async data => {
-        const slug = article?.slug ?? field(data, 'slug')
+        const slug = article?.slug ?? (field(data, 'slug') || suggestedSlug(field(data, 'title'), 'article'))
+        if (!article && usedSlugs.includes(slug)) {
+          setSlugError('This article address is already in use. Choose a different address below.')
+          return false
+        }
+        setSlugError('')
         const name = field(data, 'authorName') || defaultJournalAuthor.name
         const subtext = field(data, 'authorSubtext')
         const url = field(data, 'authorUrl')
@@ -111,7 +118,11 @@ function JournalEditor({ article, feature, save }: {
         return save(next, uploads.length ? uploads : undefined)
       }}>
         <label>Title<input name="title" defaultValue={article?.title} required /></label>
-        <label>URL slug<input name="slug" defaultValue={article?.slug} pattern={slugPattern} readOnly={!!article} required /></label>
+        {article ? <label>Article address<input value={article.slug} readOnly /></label> : <details open={!!slugError || undefined}>
+          <summary>Article address {draft.title && <span>/{suggestedSlug(draft.title, 'article')}</span>}</summary>
+          <label>Custom article address<input name="slug" pattern={slugPattern} maxLength={60} placeholder={suggestedSlug(draft.title, 'article')} aria-describedby={slugError ? 'journal-address-error' : undefined} aria-invalid={!!slugError || undefined} onChange={() => setSlugError('')} /></label>
+          {slugError && <p id="journal-address-error" role="alert">{slugError}</p>}
+        </details>}
         <div className={styles.formPair}>
           <label>Category<input name="category" defaultValue={article?.category} required /></label>
           <label>Read time<input name="time" defaultValue={article?.time} placeholder="5 min read" required /></label>
