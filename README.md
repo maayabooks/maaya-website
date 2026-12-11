@@ -46,4 +46,4 @@ There is no nested `.cache/content-repo`, sync-state pairing, or `--accept-remot
 
 For offline work, leave `CONTENT_FETCH_ON_BUILD=0`. CI sets it to `1`, clones/fetches the configured content repo and requires a clean fast-forward before generating the website. The repositories are connected to maaya-website and maaya-content; private content needs appropriate CI authentication.
 
-See [content field reference](src/content/README.md), [publishing](docs/content-publishing.md) and [GitHub Pages deployment](docs/github-pages.md).
+See the [content field reference](src/content/README.md) and [Cloudflare publishing guide](docs/content-publishing.md).
