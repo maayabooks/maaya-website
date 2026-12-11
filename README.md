@@ -11,7 +11,7 @@ Maaya Stores/                 # workspace, not a Git repository
 
 ## Set up
 
-Clone `Stephenpaul-03/maaya-website` into `website` and `Stephenpaul-03/maaya-content` into its sibling `content` directory. In `website`, run `npm ci`, copy `.env.example` to `.env`, and set the production `SITE_URL` before deployment. The default `CONTENT_REPO_DIR=../content` can point to another directory **outside** the website repository. Use the actual credential-free origin URL in `CONTENT_REPO_URL`; locally the `github-personal` SSH alias is supported.
+Clone `maayabooks/maaya-website` into `website` and `maayabooks/maaya-content` into its sibling `content` directory. In `website`, run `npm ci`, copy `.env.example` to `.env`, and set the production `SITE_URL` before deployment. The default `CONTENT_REPO_DIR=../content` can point to another directory **outside** the website repository. Use the actual credential-free origin URL in `CONTENT_REPO_URL`; locally the `github-personal` SSH alias is supported.
 
 ```sh
 cd website
@@ -27,7 +27,7 @@ The commands prepare content automatically. `npm run content:prepare` validates 
 
 Run `npm run studio` from the website directory and open [Maaya Studio](http://127.0.0.1:3012/studio). Studio opens in Journal. Use the header to switch workspaces and themes. When leaving with unsaved edits, Studio asks whether to save, discard, or keep editing. Studio saves to the local content repository.
 
-Use **Save, commit & push** in the Studio header to save the current form and publish the content repo using `CONTENT_REPO_URL` and your local Git credentials. Closing the Studio tab requests publication of content already saved to disk. Stopping Studio normally from the terminal also attempts publication and reports the result there. Save any open book or category dialog before closing.
+Use **Save** in the editor to create a local content commit. Use **Publish** in the header to push saved work using your local Git credentials. Closing the tab or stopping Studio leaves saved work on this computer.
 
 In Books, use **New book**, **New category**, or **Edit** to open the corresponding dialog. Book covers can be uploaded as JPEG, PNG, or WebP (up to 2 MB). Set `GOOGLE_BOOKS_API_KEY` in the website's `.env` to also search for and import covers inside Studio. Selected covers are saved in the content repo under `studio-book-covers/`.
 

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { tmpdir } from 'node:os'
@@ -97,6 +97,25 @@ describe('sibling content repository', () => {
     await expect(prepareContent({ ...config, repo: origin })).resolves.toMatchObject({ directory: config.checkout })
     await expect(prepareContent({ ...config, repo: mirror })).rejects.toThrow('remote differs')
   })
+  it('can configure CI clone authentication without adding credentials to the origin', async () => {
+    const { config, directory } = await fixture()
+    await publishContent(config)
+    const website = path.join(directory, 'private-build')
+    await fs.mkdir(website)
+    const url = 'https://github.com/maayabooks/maaya-content.git'
+    const build = configuration({ CONTENT_REPO_URL: url, CONTENT_REPO_DIR: '../private-content' }, website)
+    vi.stubEnv('CONTENT_REPO_READ_TOKEN', 'test-only-content-token')
+    vi.stubEnv('CONTENT_FETCH_ON_BUILD', '1')
+    vi.stubEnv('GIT_CONFIG_COUNT', '1')
+    vi.stubEnv('GIT_CONFIG_KEY_0', `url.${config.repo}.insteadOf`)
+    vi.stubEnv('GIT_CONFIG_VALUE_0', url)
+    try {
+      await prepareContent(build)
+      const localConfig = await fs.readFile(path.join(build.checkout, '.git/config'), 'utf8')
+      expect(localConfig).toContain(url)
+      expect(localConfig).not.toMatch(/test-only-content-token|extraheader/i)
+    } finally { vi.unstubAllEnvs() }
+  }, 20000)
   it('commits Studio saves locally and publishes only the saved commit', async () => {
     const { config } = await fixture()
     const first = await publishContent(config)

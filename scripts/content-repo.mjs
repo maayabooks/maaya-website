@@ -33,12 +33,24 @@ export function configuration(env = process.env, directory = root) {
   if (checkout === directory || checkout.startsWith(directory + path.sep)) throw new Error('CONTENT_REPO_DIR must be outside the website repository.')
   return { repo, branch, directory, checkout }
 }
-export async function git(cwd, args) {
+export async function git(cwd, args, environment = {}) {
   try {
-    return (await execute('git', args, { cwd, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }, timeout: 120000, maxBuffer: 8 * 1024 * 1024 })).stdout.trim()
+    return (await execute('git', args, { cwd, env: { ...process.env, ...environment, GIT_TERMINAL_PROMPT: '0' }, timeout: 120000, maxBuffer: 8 * 1024 * 1024 })).stdout.trim()
   } catch {
-    throw new Error('Git ' + args[0] + ' failed. Check authentication, network, branch and repository permissions. Local edits are retained.')
+    const command = args[0].startsWith('--config-env=') ? args[1] : args[0]
+    throw new Error('Git ' + command + ' failed. Check authentication, network, branch and repository permissions. Local edits are retained.')
   }
+}
+
+function buildGit(config, cwd, args) {
+  const token = process.env.CONTENT_REPO_READ_TOKEN?.trim()
+  if (!token) return git(cwd, args)
+  if (!config.repo.startsWith('https://github.com/')) {
+    throw new Error('CONTENT_REPO_READ_TOKEN requires the credential-free GitHub HTTPS URL.')
+  }
+  const credentials = Buffer.from('x-access-token:' + token).toString('base64')
+  const header = '--config-env=http.' + config.repo + '.extraHeader=MAAYA_CONTENT_AUTH_HEADER'
+  return git(cwd, [header, ...args], { MAAYA_CONTENT_AUTH_HEADER: 'Authorization: Basic ' + credentials })
 }
 async function exists(file) { try { await fs.lstat(file); return true } catch (error) { if (error.code === 'ENOENT') return false; throw error } }
 async function regularRead(base, relative) {
@@ -208,11 +220,13 @@ export async function saveContentDocument(name, document, revision, config = con
     return { revision: digest(bytes), unpublished: pending + Number(committed), snapshotUpdated, ...(uploads.length ? { document } : {}) }
   })
 }
-async function checkout(config) {
+async function checkout(config, forBuild = false) {
   if (!await exists(path.join(config.checkout, '.git'))) {
     if (await exists(config.checkout)) throw new Error('Content directory exists but is not a Git repository. Nothing was overwritten.')
     if (!config.repo) throw new Error('Clone the content repo beside the website or set CONTENT_REPO_URL.')
-    await git(config.directory, ['clone', '--', config.repo, config.checkout])
+    const args = ['clone', '--', config.repo, config.checkout]
+    if (forBuild) await buildGit(config, config.directory, args)
+    else await git(config.directory, args)
   }
   // Compare the stored origin before Git applies transport aliases or CI mirror rules.
   if (config.repo && await git(config.checkout, ['config', '--local', '--get', 'remote.origin.url']) !== config.repo) throw new Error('Content repository remote differs from configuration.')
@@ -225,10 +239,10 @@ async function generate(config) {
 }
 export async function prepareContent(config = configuration()) {
   return locked(config, async () => {
-    await checkout(config)
+    await checkout(config, true)
     if (process.env.CONTENT_FETCH_ON_BUILD === '1') {
       if (await git(config.checkout, ['status', '--porcelain'])) throw new Error('Content repository has local edits; refusing to pull over them.')
-      await git(config.checkout, ['fetch', 'origin'])
+      await buildGit(config, config.checkout, ['fetch', 'origin'])
       await git(config.checkout, ['merge', '--ff-only', 'origin/' + config.branch])
     }
     return generate(config)
