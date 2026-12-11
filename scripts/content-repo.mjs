@@ -198,7 +198,7 @@ export async function saveContentDocument(name, document, revision, config = con
       staged = true
       await git(config.checkout, ['add', '--', ...paths])
       if (await git(config.checkout, ['diff', '--cached', '--name-only', '--', ...paths])) {
-        const labels = { catalog: 'catalogue', home: 'homepage slides', journal: 'journal' }
+        const labels = { catalog: 'catalogue', home: 'homepage', journal: 'journal' }
         await git(config.checkout, ['commit', '--only', '-m', 'Update ' + labels[name], '--', ...paths])
         committed = true
       }

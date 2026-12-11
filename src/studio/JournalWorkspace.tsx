@@ -11,22 +11,37 @@ import styles from './Studio.module.css'
 
 const paragraphs = (body: string) => body.split(/\r?\n\s*\r?\n/).map(paragraph => paragraph.trim()).filter(Boolean)
 
-export function JournalWorkspace({ slug, select, journal, revision, feature, save }: {
+export function JournalWorkspace({ slug, select, journal, revision, feature, save, saveFeature }: {
   slug: string | null
   select: (slug: string | null) => void
   journal: Journal
   revision: string
   feature: Homepage['journal']
   save: (journal: Journal, upload?: JournalUpload[]) => Promise<boolean>
+  saveFeature: (article: JournalArticle) => Promise<boolean>
 }) {
   const featuredSlug = feature.featuredArticleSlug
   const { guard } = useStudioDrafts()
   const article = journal.articles.find(entry => entry.slug === slug)
 
-  if (slug === null) return <ul className={styles.journalLibrary} aria-label="Journal articles">
+  if (slug === null) return <>
+    <StudioForm key={featuredSlug} id="journal-feature" save={async data => {
+      const selected = journal.articles.find(entry => entry.slug === field(data, 'featuredArticle'))
+      return !!selected && (selected.slug === featuredSlug || await saveFeature(selected))
+    }}>
+      <div className={styles.journalFeaturePicker}>
+        <label>Homepage article
+          <select name="featuredArticle" defaultValue={featuredSlug}>
+            {journal.articles.map(entry => <option key={entry.slug} value={entry.slug}>{entry.title}</option>)}
+          </select>
+        </label>
+        <button type="submit">Save featured article</button>
+      </div>
+    </StudioForm>
+    <ul className={styles.journalLibrary} aria-label="Journal articles">
     {journal.articles.map(entry => <li key={entry.slug}>
       <button type="button" className={styles.journalCard} aria-label={'Open ' + entry.title}
-        aria-describedby={entry.slug === featuredSlug ? 'journal-feature-' + entry.slug : undefined} onClick={() => select(entry.slug)}>
+        aria-describedby={entry.slug === featuredSlug ? 'journal-feature-' + entry.slug : undefined} onClick={() => guard(() => select(entry.slug), 'journal-feature')}>
         <span className={styles.journalCardMedia}>
           {entry.image ? <img src={publicPath('/' + entry.image.path)} alt={entry.image.alt} loading="lazy" />
             : <ImageIcon size={32} strokeWidth={1.4} aria-hidden="true" />}
@@ -40,8 +55,9 @@ export function JournalWorkspace({ slug, select, journal, revision, feature, sav
         <span>{entry.intro}</span>
       </button>
     </li>)}
-    <li><button type="button" className={styles.journalAdd} onClick={() => select('')}><Plus size={30} aria-hidden="true" />Add article</button></li>
+    <li><button type="button" className={styles.journalAdd} onClick={() => guard(() => select(''), 'journal-feature')}><Plus size={30} aria-hidden="true" />Add article</button></li>
   </ul>
+  </>
 
   return <>
     <div className={styles.journalToolbar}>

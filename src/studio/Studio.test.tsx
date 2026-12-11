@@ -70,6 +70,23 @@ it('shows a load error in place of the spinner when content cannot load', async 
   expect(screen.queryByText('Loading content…')).toBeNull()
 })
 
+it('saves a different homepage article along with its title and introduction', async () => {
+  const request = vi.mocked(fetch)
+  const selected = journal.articles.find(article => article.slug !== home.journal.featuredArticleSlug)!
+  render(<Studio workspace="journal" />)
+  fireEvent.change(await screen.findByRole('combobox', { name: 'Homepage article' }), { target: { value: selected.slug } })
+  request.mockResolvedValueOnce(Response.json({ revision: 'featured', snapshotUpdated: true, unpublished: 1 }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save featured article' }))
+  await screen.findByRole('button', { name: 'Open ' + selected.title, description: 'Homepage feature' })
+  const [, options] = request.mock.calls.find(([, init]) => init?.method === 'PUT')!
+  const payload = JSON.parse(String(options?.body))
+  expect(payload.name).toBe('home')
+  expect(payload.document.journal).toEqual({
+    ...home.journal, featuredArticleSlug: selected.slug, titleLine: selected.title, description: [selected.intro], emphasis: '',
+  })
+  expect(request.mock.calls.some(([url]) => url === '/api/studio/publish')).toBe(false)
+})
+
 it('saves separately and only publishes through the explicit button', async () => {
   const request = vi.mocked(fetch)
   render(<Studio workspace="journal" />)

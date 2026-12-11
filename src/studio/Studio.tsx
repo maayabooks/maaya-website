@@ -234,7 +234,14 @@ export function Studio({ workspace, initialTheme = 'system' }: { workspace: Work
       <fieldset key={editorVersion} className={styles.workspace} disabled={busy || publishing}>
         <legend className={styles.visuallyHidden}>{title} workspace</legend>
         {workspace === 'books' && <BooksWorkspace catalogue={data.catalog.document} save={(document, upload) => save('catalog', document, upload)} />}
-        {workspace === 'journal' && <JournalWorkspace slug={journalEntry} select={setJournalEntry} journal={data.journal.document} revision={data.journal.revision} feature={data.home.document.journal} save={(document, upload) => save('journal', document, upload)} />}
+        {workspace === 'journal' && <JournalWorkspace slug={journalEntry} select={setJournalEntry} journal={data.journal.document}
+          revision={data.journal.revision} feature={data.home.document.journal} save={(document, upload) => save('journal', document, upload)}
+          saveFeature={article => save('home', home => ({
+            ...home, journal: {
+              ...home.journal, featuredArticleSlug: article.slug, titleLine: article.title,
+              emphasis: '', description: [article.intro],
+            },
+          }))} />}
         {workspace === 'hero' && <HeroWorkspace catalogue={data.catalog.document} home={data.home.document} revision={data.home.revision} save={(document, upload) => save('home', document, upload)} />}
       </fieldset>
     </StudioDrafts.Provider>}
