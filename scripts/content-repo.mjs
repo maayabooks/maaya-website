@@ -186,7 +186,8 @@ async function checkout(config) {
     if (!config.repo) throw new Error('Clone the content repo beside the website or set CONTENT_REPO_URL.')
     await git(config.directory, ['clone', '--', config.repo, config.checkout])
   }
-  if (config.repo && await git(config.checkout, ['remote', 'get-url', 'origin']) !== config.repo) throw new Error('Content repository remote differs from configuration.')
+  // Compare the stored origin before Git applies transport aliases or CI mirror rules.
+  if (config.repo && await git(config.checkout, ['config', '--local', '--get', 'remote.origin.url']) !== config.repo) throw new Error('Content repository remote differs from configuration.')
   if (await git(config.checkout, ['symbolic-ref', '--short', 'HEAD']) !== config.branch) throw new Error('Content repository is on the wrong branch.')
 }
 async function generate(config) {

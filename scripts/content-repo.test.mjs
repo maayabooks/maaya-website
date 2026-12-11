@@ -86,6 +86,16 @@ describe('sibling content repository', () => {
     expect(bundleHash(freshBundle)).toBe(bundleHash(await readBundle(freshConfig.checkout)))
     expect(freshBundle.has('assets/logo-dark-extended.svg')).toBe(true)
   })
+  it('checks the configured origin independently of Git URL rewrites', async () => {
+    const { config } = await fixture()
+    const origin = 'https://github.com/maayabooks/maaya-content.git'
+    await git(config.checkout, ['remote', 'set-url', 'origin', origin])
+    const mirror = 'https://github.com/example/maaya-content-mirror.git'
+    await git(config.checkout, ['config', `url.${mirror}.insteadOf`, origin])
+    expect(await git(config.checkout, ['remote', 'get-url', 'origin'])).toBe(mirror)
+    await expect(prepareContent({ ...config, repo: origin })).resolves.toMatchObject({ directory: config.checkout })
+    await expect(prepareContent({ ...config, repo: mirror })).rejects.toThrow('remote differs')
+  })
   it('does not publish unrelated staged files', async () => {
     const { config } = await fixture()
     await fs.writeFile(path.join(config.checkout, 'notes.txt'), 'private local notes')
